@@ -15,7 +15,8 @@ on:
 
 permissions:
   statuses: write
-  pull-requests: read
+  # Commenting on a pull request needs pull-requests, not only issues.
+  pull-requests: write
   issues: write
 
 concurrency:
