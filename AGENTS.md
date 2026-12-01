@@ -59,7 +59,9 @@ CI runs the same checks.
 - One issue, one branch, one pull request. Keep pull requests small: under about 400 changed lines,
   not counting the lockfile.
 - Pull request title: `[#<issue>] <issue title>`. The body says `Closes #<issue>`, what changed,
-  how you tested it, and has a screenshot for any visible change.
+  how you tested it, and what a player will see differently.
+- Pull requests and reports carry no screenshots: GitHub's API cannot attach images. Reviewers
+  judge the code; the QA agent checks every visible change in a real browser after review.
 - Cover every acceptance criterion with a test: unit tests for logic, a Playwright test for each
   behaviour a player can see.
 - Never push to `main`. Do not edit `.github/workflows/` unless the issue asks for it.

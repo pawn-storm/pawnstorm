@@ -5,10 +5,11 @@ name: Review status
 # and the developer automation revises a pull request when it fails. The reviewer itself
 # publishes only a native review, so nothing else sets the status.
 
-# Trusts any collaborator's review that carries the OpenHands disclosure: every factory role
-# posts as the same GitHub account, so the author cannot distinguish the reviewer from the
-# developer. With a dedicated reviewer account, check review.user.login instead. Edits are
-# ignored so an old review cannot be rewritten into an approval.
+# Trusts any review with the OpenHands disclosure from an account with write access: every
+# factory role posts as the same GitHub account, so the author cannot distinguish the reviewer
+# from the developer. With a dedicated reviewer account, check review.user.login instead.
+# (author_association reads CONTRIBUTOR for private org members, so it cannot gate this.)
+# Edits are ignored so an old review cannot be rewritten into an approval.
 on:
   pull_request_review:
     types: [submitted]
@@ -30,14 +31,15 @@ jobs:
           REPO: ${{ github.repository }}
           PR: ${{ github.event.pull_request.number }}
           SHA: ${{ github.event.review.commit_id }}
-          ASSOCIATION: ${{ github.event.review.author_association }}
+          REVIEWER: ${{ github.event.review.user.login }}
           BODY: ${{ github.event.review.body }}
           REVIEW_URL: ${{ github.event.review.html_url }}
         run: |
           set -euo pipefail
-          case "$ASSOCIATION" in
-            OWNER | MEMBER | COLLABORATOR) ;;
-            *) echo "Review by a $ASSOCIATION, not a collaborator: ignored"; exit 0 ;;
+          permission=$(gh api "repos/$REPO/collaborators/$REVIEWER/permission" --jq .permission)
+          case "$permission" in
+            admin | maintain | write) ;;
+            *) echo "Review by $REVIEWER with $permission access: ignored"; exit 0 ;;
           esac
           if ! grep -qE 'by an AI agent \(OpenHands\)|<!-- openhands-review-' <<<"$BODY"; then
             echo 'Not an OpenHands review: ignored'
