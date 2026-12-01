@@ -18,9 +18,11 @@ Live site: https://pawn-storm.github.io/pawnstorm/
 | Unit tests       | `npm test`                                                              |
 | Build            | `npm run build`                                                         |
 | Serve the build  | `npm run preview -- --port 4173`, then http://localhost:4173/pawnstorm/ |
-| End-to-end tests | once: `npx playwright install --with-deps chromium`; then `npm run e2e` |
+| End-to-end tests | once: `npx playwright install chromium`; then `npm run e2e`             |
 
 `npm run e2e` builds and serves the app itself and runs every test at desktop and phone sizes.
+In the agent container you have no root: install the browser without `--with-deps`, since the
+system libraries it needs are already present.
 
 Before pushing, run all of:
 `npm run lint && npm run format:check && npm run typecheck && npm test && npm run build && npm run e2e`.
