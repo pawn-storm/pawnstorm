@@ -15,7 +15,7 @@ export default function App() {
       </main>
       <footer className="app-footer">
         <a href="https://github.com/pawn-storm/pawnstorm">Source on GitHub</a> ·
-        GPL-3.0
+        GPL-3.0 · <span data-testid="app-version">v{__APP_VERSION__}</span>
       </footer>
     </div>
   )
