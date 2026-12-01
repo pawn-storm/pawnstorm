@@ -16,6 +16,12 @@ body:
       description: Each one observable in the browser, written as Given / When / Then.
     validations:
       required: true
+  - type: input
+    id: depends-on
+    attributes:
+      label: Dependencies
+      description: 'Write `Depends on: #12, #15` to hold this story until those issues are closed. Leave empty if there are none.'
+      placeholder: 'Depends on: #12'
   - type: textarea
     id: qa
     attributes:
