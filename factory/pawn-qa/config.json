@@ -1,0 +1,7 @@
+{
+  "repos": ["pawn-storm/pawnstorm"],
+  "github_token_secret": "PAWN_GH_QA_TOKEN",
+  "branch_prefix": "factory/issue",
+  "max_in_flight": 2,
+  "stale_claim_minutes": 60
+}
