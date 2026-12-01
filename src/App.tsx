@@ -1,9 +1,12 @@
 import { Board } from './components/Board'
 import { useState } from 'react'
 import { tryMove } from './game/moves'
+import { ThemeToggle } from './components/ThemeToggle'
 import { START_FEN } from './game/position'
+import { useTheme } from './theme/useTheme'
 
 export default function App() {
+  const [theme, toggleTheme] = useTheme()
   const [fen, setFen] = useState(START_FEN)
 
   function handleMove(from: string, to: string) {
@@ -20,9 +23,10 @@ export default function App() {
         <p className="tagline">
           Play chess against an engine, right in your browser.
         </p>
+        <ThemeToggle theme={theme} onToggle={toggleTheme} />
       </header>
       <main className="app-main">
-        <Board fen={fen} onMove={handleMove} />
+        <Board fen={fen} theme={theme} onMove={handleMove} />
       </main>
       <footer className="app-footer">
         <a href="https://github.com/pawn-storm/pawnstorm">Source on GitHub</a> ·

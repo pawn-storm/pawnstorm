@@ -13,8 +13,20 @@
   color: var(--ink);
 }
 
+:root[data-theme='light'] {
+  color-scheme: light;
+}
+
+:root[data-theme='dark'] {
+  color-scheme: dark;
+  --bg: #151912;
+  --ink: #e8ece2;
+  --muted: #a2ab99;
+}
+
+/* Before the script sets data-theme, follow the system preference. */
 @media (prefers-color-scheme: dark) {
-  :root {
+  :root:not([data-theme]) {
     --bg: #151912;
     --ink: #e8ece2;
     --muted: #a2ab99;
@@ -53,6 +65,22 @@ body {
   color: var(--muted);
 }
 
+.theme-toggle {
+  margin-top: 0.75rem;
+  padding: 0.4rem 0.9rem;
+  font: inherit;
+  color: var(--ink);
+  background: transparent;
+  border: 1px solid var(--muted);
+  border-radius: 0.4rem;
+  cursor: pointer;
+}
+
+.theme-toggle:focus-visible {
+  outline: 2px solid var(--ink);
+  outline-offset: 2px;
+}
+
 .app-main {
   width: 100%;
   flex: 1;
@@ -77,6 +105,10 @@ body {
 
   .tagline {
     display: none;
+  }
+
+  .theme-toggle {
+    margin-top: 0.25rem;
   }
 }
 

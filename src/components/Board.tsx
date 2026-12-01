@@ -1,15 +1,23 @@
 import { useState } from 'react'
 import { Chessboard } from 'react-chessboard'
 import { canSelect } from '../game/moves'
+import { BOARD_COLORS, type Theme } from '../theme/theme'
 
 type BoardProps = {
   fen: string
   orientation?: 'white' | 'black'
+  theme: Theme
   /** Returns true when the move was legal and has been applied. */
   onMove?: (from: string, to: string) => boolean
 }
 
-export function Board({ fen, orientation = 'white', onMove }: BoardProps) {
+export function Board({
+  fen,
+  orientation = 'white',
+  theme,
+  onMove,
+}: BoardProps) {
+  const colors = BOARD_COLORS[theme]
   const [selected, setSelected] = useState<string | null>(null)
 
   function handleSquareClick(square: string) {
@@ -41,6 +49,10 @@ export function Board({ fen, orientation = 'white', onMove }: BoardProps) {
             )
           },
           onSquareClick: ({ square }) => handleSquareClick(square),
+          lightSquareStyle: { backgroundColor: colors.lightSquare },
+          darkSquareStyle: { backgroundColor: colors.darkSquare },
+          lightSquareNotationStyle: { color: colors.onLightSquare },
+          darkSquareNotationStyle: { color: colors.onDarkSquare },
         }}
       />
     </div>

@@ -86,7 +86,9 @@ The delivery watchdog merges a pull request when its exact head commit has all o
   A QA failure also sets `software-factory/review` to failure, which sends the pull request back
   to the developer.
 
-Every new commit needs a fresh review and QA.
+A pull request that conflicts with `main` is sent back to the developer the same way, with the
+review status's description asking for `main` to be merged in. Every new commit needs a fresh
+review and QA.
 
 ## Definition of done
 
