@@ -21,8 +21,8 @@ Test the production build, not the dev server.
 - Check at desktop (1280×800) and phone (390×844) sizes: no sideways scrolling, the whole board
   visible.
 - Go through each acceptance criterion in the linked issue as a player would. In the report, quote
-  each criterion with PASS or FAIL and its evidence: the exact steps, plus a screenshot for
-  anything visible.
+  each criterion with PASS or FAIL and its evidence: the exact steps and what you saw. Take
+  screenshots and look at them yourself, then describe them; GitHub's API cannot attach images.
 - Regression: the board still shows the correct position, and features already on the live site
   (https://pawn-storm.github.io/pawnstorm/) still work.
 
