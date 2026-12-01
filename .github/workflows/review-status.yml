@@ -5,9 +5,13 @@ name: Review status
 # and the developer automation revises a pull request when it fails. The reviewer itself
 # publishes only a native review, so nothing else sets the status.
 
+# Trusts any collaborator's review that carries the OpenHands disclosure: every factory role
+# posts as the same GitHub account, so the author cannot distinguish the reviewer from the
+# developer. With a dedicated reviewer account, check review.user.login instead. Edits are
+# ignored so an old review cannot be rewritten into an approval.
 on:
   pull_request_review:
-    types: [submitted, edited]
+    types: [submitted]
 
 permissions:
   statuses: write
