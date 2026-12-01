@@ -7,6 +7,6 @@ Closes #
 - [ ] `npm run lint && npm run format:check && npm run typecheck && npm test && npm run build && npm run e2e`
 - [ ] A test covers each acceptance criterion
 
-## Screenshots
+## What a player will see
 
-<!-- Required for any visible change. -->
+<!-- Describe any visible change. QA checks it in a browser after code review. -->
