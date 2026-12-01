@@ -1,4 +1,5 @@
-import { render, screen } from '@testing-library/react'
+import { cleanup, render, screen } from '@testing-library/react'
+import userEvent from '@testing-library/user-event'
 import { describe, expect, it } from 'vitest'
 import packageJson from '../package.json'
 import App from './App'
@@ -25,5 +26,24 @@ describe('App', () => {
     expect(screen.getByTestId('app-version')).toHaveTextContent(
       `v${packageJson.version}`,
     )
+  })
+
+  it('starts in the dark theme when the system is dark', () => {
+    ;(window.matchMedia as unknown as { dark: boolean }).dark = true
+    render(<App />)
+    expect(document.documentElement.dataset.theme).toBe('dark')
+    expect(screen.getByTestId('theme-toggle')).toHaveAccessibleName(
+      'Switch to light theme',
+    )
+  })
+
+  it('toggles the theme and remembers the choice over the system setting', async () => {
+    render(<App />)
+    expect(document.documentElement.dataset.theme).toBe('light')
+    await userEvent.click(screen.getByRole('button', { name: /dark theme/ }))
+    expect(document.documentElement.dataset.theme).toBe('dark')
+    cleanup()
+    render(<App />)
+    expect(document.documentElement.dataset.theme).toBe('dark')
   })
 })
