@@ -13,6 +13,13 @@ describe('App', () => {
     expect(container.querySelectorAll('[data-piece]')).toHaveLength(32)
   })
 
+  it('exposes the board as a region named Chess board', () => {
+    render(<App />)
+    expect(
+      screen.getByRole('region', { name: 'Chess board' }),
+    ).toBeInTheDocument()
+  })
+
   it('shows the app version in the footer', () => {
     render(<App />)
     expect(screen.getByTestId('app-version')).toHaveTextContent(

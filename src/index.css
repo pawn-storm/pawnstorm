@@ -30,7 +30,7 @@ body {
 }
 
 .app {
-  min-height: 100svh;
+  height: 100dvh;
   display: flex;
   flex-direction: column;
   align-items: center;
@@ -55,12 +55,29 @@ body {
 
 .app-main {
   width: 100%;
+  flex: 1;
+  min-height: 0;
+  container-type: size;
   display: flex;
   justify-content: center;
+  align-items: flex-start;
 }
 
+/* Largest square that fits the space left under the header, up to 560px. */
 .board {
-  width: min(100%, 560px);
+  width: min(100cqw, 100cqh, 560px);
+  aspect-ratio: 1;
+}
+
+@media (max-height: 500px) {
+  .app {
+    gap: 0.5rem;
+    padding: 0.5rem 1rem;
+  }
+
+  .tagline {
+    display: none;
+  }
 }
 
 .app-footer {
