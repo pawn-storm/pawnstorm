@@ -30,8 +30,8 @@ Test the production build, not the dev server.
 
 - Squares: `[data-square="e2"]`. Pieces: `[data-piece="wP"]`.
 - Elements with `data-testid` attributes, listed in the pull request when new ones are added.
-- Once the engine exists, its test-mode URL parameter (see the engine story) makes it reply
-  quickly and repeatably.
+- `?engine=test` makes the engine reply quickly and repeatably; `data-testid="engine-status"`
+  shows its state; `window.pawnstormEngine.getBestMove(fen)` asks for a move.
 
 ## Verdict
 
