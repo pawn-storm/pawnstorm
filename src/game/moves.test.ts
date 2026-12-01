@@ -1,0 +1,67 @@
+import { Chess } from 'chess.js'
+import { describe, expect, it } from 'vitest'
+import { START_FEN } from './position'
+import { canSelect, tryMove } from './moves'
+
+function play(...sans: string[]): string {
+  const game = new Chess()
+  sans.forEach((san) => game.move(san))
+  return game.fen()
+}
+
+function pieceAt(fen: string, square: string) {
+  const piece = new Chess(fen).get(square as never)
+  return piece ? `${piece.color}${piece.type}` : null
+}
+
+describe('tryMove', () => {
+  it('plays a legal pawn move', () => {
+    const fen = tryMove(START_FEN, 'e2', 'e4')!
+    expect(pieceAt(fen, 'e4')).toBe('wp')
+    expect(pieceAt(fen, 'e2')).toBeNull()
+  })
+
+  it('plays a knight move', () => {
+    expect(pieceAt(tryMove(START_FEN, 'g1', 'f3')!, 'f3')).toBe('wn')
+  })
+
+  it('refuses an illegal move', () => {
+    expect(tryMove(START_FEN, 'e2', 'e5')).toBeNull()
+  })
+
+  it('refuses to move the side not on turn, then allows it after White moves', () => {
+    expect(tryMove(START_FEN, 'e7', 'e5')).toBeNull()
+    const afterE4 = tryMove(START_FEN, 'e2', 'e4')!
+    expect(tryMove(afterE4, 'e7', 'e5')).not.toBeNull()
+  })
+
+  it('castles kingside', () => {
+    const fen = tryMove(
+      play('e4', 'e5', 'Nf3', 'Nc6', 'Bc4', 'Bc5'),
+      'e1',
+      'g1',
+    )!
+    expect(pieceAt(fen, 'g1')).toBe('wk')
+    expect(pieceAt(fen, 'f1')).toBe('wr')
+    expect(pieceAt(fen, 'h1')).toBeNull()
+  })
+
+  it('captures en passant', () => {
+    const fen = tryMove(play('e4', 'Nf6', 'e5', 'd5'), 'e5', 'd6')!
+    expect(pieceAt(fen, 'd6')).toBe('wp')
+    expect(pieceAt(fen, 'd5')).toBeNull()
+  })
+
+  it('refuses a promotion move for now', () => {
+    const fen = '8/4P2k/8/8/8/8/8/K7 w - - 0 1'
+    expect(tryMove(fen, 'e7', 'e8')).toBeNull()
+  })
+})
+
+describe('canSelect', () => {
+  it('only selects pieces of the side to move', () => {
+    expect(canSelect(START_FEN, 'e2')).toBe(true)
+    expect(canSelect(START_FEN, 'e7')).toBe(false)
+    expect(canSelect(START_FEN, 'e4')).toBe(false)
+  })
+})
