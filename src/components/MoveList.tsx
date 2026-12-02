@@ -4,6 +4,8 @@ import type { PlayedMove } from '../game/moves'
 
 type MoveListProps = {
   moves: PlayedMove[]
+  /** The position the game began from. */
+  startFen?: string
   /** How many moves the position on the board has been played for. */
   shown: number
   onShow: (count: number) => void
@@ -16,7 +18,7 @@ const STEPS = [
   ['latest', 'Latest move', '»'],
 ] as const
 
-export function MoveList({ moves, shown, onShow }: MoveListProps) {
+export function MoveList({ moves, startFen, shown, onShow }: MoveListProps) {
   const scroller = useRef<HTMLDivElement>(null)
   const total = moves.length
 
@@ -56,10 +58,10 @@ export function MoveList({ moves, shown, onShow }: MoveListProps) {
     <section className="moves" aria-label="Moves">
       <div className="moves-scroll" ref={scroller}>
         <ol className="move-list" data-testid="move-list">
-          {moveRows(moves).map((row) => (
+          {moveRows(moves, startFen).map((row) => (
             <li key={row.number} className="move-row">
               <span className="move-number">{row.number}.</span>{' '}
-              {move(row.white)} {row.black && move(row.black)}
+              {row.white ? move(row.white) : '…'} {row.black && move(row.black)}
             </li>
           ))}
         </ol>

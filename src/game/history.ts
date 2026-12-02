@@ -1,24 +1,41 @@
 import type { PlayedMove } from './moves'
 import { START_FEN } from './position'
 
-/** The position after `count` moves of the game. */
-export function positionAfter(moves: PlayedMove[], count: number): string {
-  return count <= 0 ? START_FEN : moves[count - 1].fen
+/** The position after `count` moves of the game, which began at `startFen`. */
+export function positionAfter(
+  moves: PlayedMove[],
+  count: number,
+  startFen = START_FEN,
+): string {
+  return count <= 0 ? startFen : moves[count - 1].fen
 }
 
-/** The move list in rows of one full move: `1. e4 e5`. Black is absent on an unfinished row. */
+/**
+ * The move list in rows of one full move: `1. e4 e5`. Black is absent on an
+ * unfinished row, and White is absent on the first row of a game that began
+ * with Black to move.
+ */
 export type MoveRow = {
   number: number
-  white: { san: string; ply: number }
+  white?: { san: string; ply: number }
   black?: { san: string; ply: number }
 }
 
-export function moveRows(moves: PlayedMove[]): MoveRow[] {
+export function moveRows(moves: PlayedMove[], startFen = START_FEN): MoveRow[] {
+  const [, turn, , , , fullmove] = startFen.split(' ')
+  const blackFirst = turn === 'b'
+  const first = Number(fullmove) || 1
   const rows: MoveRow[] = []
   moves.forEach((move, i) => {
     const entry = { san: move.san, ply: i + 1 }
-    if (i % 2 === 0) rows.push({ number: i / 2 + 1, white: entry })
-    else rows[rows.length - 1].black = entry
+    const offset = i + (blackFirst ? 1 : 0)
+    if (offset % 2 === 0) {
+      rows.push({ number: first + offset / 2, white: entry })
+    } else if (i === 0) {
+      rows.push({ number: first, black: entry })
+    } else {
+      rows[rows.length - 1].black = entry
+    }
   })
   return rows
 }

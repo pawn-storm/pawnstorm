@@ -69,6 +69,28 @@ describe('moveRows', () => {
   })
 })
 
+describe('a game that began with Black to move', () => {
+  const AFTER_E4 = 'rnbqkbnr/pppppppp/8/8/4P3/8/PPPP1PPP/RNBQKBNR b KQkq - 0 1'
+  const first = playUciMove(AFTER_E4, 'e7e5')!
+  const second = playUciMove(first.fen, 'g1f3')!
+
+  it('starts the list with Black alone on the first row', () => {
+    expect(moveRows([first, second], AFTER_E4)).toEqual([
+      { number: 1, black: { san: 'e5', ply: 1 } },
+      { number: 2, white: { san: 'Nf3', ply: 2 } },
+    ])
+  })
+
+  it('continues the move numbers of the given position', () => {
+    const fen = 'k7/4P3/8/8/8/8/8/4K3 b - - 0 7'
+    expect(moveRows([playUciMove(fen, 'a8a7')!], fen)[0].number).toBe(7)
+  })
+
+  it('gives the given position for 0 moves', () => {
+    expect(positionAfter([first], 0, AFTER_E4)).toBe(AFTER_E4)
+  })
+})
+
 describe('positionAfter', () => {
   it('gives the start position for 0 and the position after each move', () => {
     const moves = game('e2e4', 'e7e5')

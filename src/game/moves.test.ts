@@ -6,6 +6,7 @@ import {
   checkedKingSquare,
   legalDestinations,
   playMove,
+  playUciMove,
   sideToMove,
   tryMove,
   tryUciMove,
@@ -88,6 +89,17 @@ describe('tryUciMove', () => {
 
   it('refuses an illegal move', () => {
     expect(tryUciMove(START_FEN, 'e7e5')).toBeNull()
+  })
+})
+
+describe('playUciMove', () => {
+  it('says whether the move captured', () => {
+    expect(playUciMove(play('e4'), 'e7e5')?.capture).toBe(false)
+    expect(playUciMove(play('e4', 'd5'), 'e4d5')?.capture).toBe(true)
+  })
+
+  it('refuses an illegal move', () => {
+    expect(playUciMove(START_FEN, 'e7e5')).toBeNull()
   })
 })
 

@@ -14,6 +14,7 @@ import {
   getEngine,
   useEngineStatus,
 } from './engine'
+import { startPositionFromSearch, type StartPosition } from './game/position'
 import { useTheme } from './theme/useTheme'
 
 const STATUS_TEXT = {
@@ -22,7 +23,14 @@ const STATUS_TEXT = {
   unavailable: 'Engine unavailable',
 }
 
-export default function App() {
+// The link is read once, when the page loads.
+const linkedStart = startPositionFromSearch(window.location.search)
+
+export default function App({
+  start = linkedStart,
+}: {
+  start?: StartPosition
+}) {
   const engineStatus = useEngineStatus()
 
   // Effects run after the board has rendered, so the engine never delays it.
@@ -39,18 +47,31 @@ export default function App() {
   const [moves, setMoves] = useState<PlayedMove[]>([])
   // The number of moves in the position on show; null follows the live game.
   const [viewing, setViewing] = useState<number | null>(null)
-  const fen = positionAfter(moves, moves.length)
+  const fen = positionAfter(moves, moves.length, start.fen)
   const shown = viewing ?? moves.length
   const shownMove = shown > 0 ? moves[shown - 1] : null
 
   const [thinking, setThinking] = useState(false)
   const [engineSilent, setEngineSilent] = useState(false)
   const thinkingRef = useRef(false)
+  const mutedRef = useRef(muted)
+  useEffect(() => {
+    mutedRef.current = muted
+  }, [muted])
 
   // The player is White and the engine answers as Black. When the engine
   // cannot reply, the player moves Black's pieces too so the game is not stuck.
   const canMove =
     viewing === null && !thinking && (sideToMove(fen) === 'w' || engineSilent)
+
+  // A link may start with Black to move; the engine then plays first.
+  useEffect(() => {
+    if (sideToMove(start.fen) === 'b' && !thinkingRef.current) {
+      void replyWithEngine(start.fen)
+    }
+    // Only on load.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [])
 
   function handleMove(from: string, to: string) {
     if (thinkingRef.current || !canMove) return false
@@ -71,6 +92,7 @@ export default function App() {
       const reply = playUciMove(position, uci)
       if (reply === null) throw new Error('Engine sent an illegal move')
       setMoves((played) => [...played, reply])
+      playSound(reply.capture ? 'capture' : 'move', mutedRef.current)
     } catch {
       setEngineSilent(true)
     } finally {
@@ -91,10 +113,15 @@ export default function App() {
           <MuteToggle muted={muted} onToggle={toggleMuted} />
         </div>
       </header>
+      {start.rejected && (
+        <p role="status" className="fen-message" data-testid="fen-message">
+          The position in the link could not be used, so this is a new game.
+        </p>
+      )}
       <main className="app-main">
         <div className="play-area">
           <Board
-            fen={positionAfter(moves, shown)}
+            fen={positionAfter(moves, shown, start.fen)}
             theme={theme}
             lastMove={shownMove}
             onMove={handleMove}
@@ -102,6 +129,7 @@ export default function App() {
           />
           <MoveList
             moves={moves}
+            startFen={start.fen}
             shown={shown}
             onShow={(count) => setViewing(count >= moves.length ? null : count)}
           />
