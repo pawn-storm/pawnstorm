@@ -1,8 +1,11 @@
 import { useEffect } from 'react'
 import { Board } from './components/Board'
 import { useState } from 'react'
-import { tryMove } from './game/moves'
+import { playMove } from './game/moves'
 import { ThemeToggle } from './components/ThemeToggle'
+import { MuteToggle } from './components/MuteToggle'
+import { playSound } from './sound/sound'
+import { useMuted } from './sound/useMuted'
 import { exposeEngineTestHook, getEngine, useEngineStatus } from './engine'
 import { START_FEN } from './game/position'
 import { useTheme } from './theme/useTheme'
@@ -25,12 +28,14 @@ export default function App() {
   }, [])
 
   const [theme, toggleTheme] = useTheme()
+  const [muted, toggleMuted] = useMuted()
   const [fen, setFen] = useState(START_FEN)
 
   function handleMove(from: string, to: string) {
-    const next = tryMove(fen, from, to)
-    if (next === null) return false
-    setFen(next)
+    const result = playMove(fen, from, to)
+    if (result === null) return false
+    setFen(result.fen)
+    playSound(result.capture ? 'capture' : 'move', muted)
     return true
   }
 
@@ -41,7 +46,10 @@ export default function App() {
         <p className="tagline">
           Play chess against an engine, right in your browser.
         </p>
-        <ThemeToggle theme={theme} onToggle={toggleTheme} />
+        <div className="header-actions">
+          <ThemeToggle theme={theme} onToggle={toggleTheme} />
+          <MuteToggle muted={muted} onToggle={toggleMuted} />
+        </div>
       </header>
       <main className="app-main">
         <Board fen={fen} theme={theme} onMove={handleMove} />

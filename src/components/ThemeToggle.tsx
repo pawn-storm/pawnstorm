@@ -10,7 +10,7 @@ export function ThemeToggle({ theme, onToggle }: ThemeToggleProps) {
   return (
     <button
       type="button"
-      className="theme-toggle"
+      className="header-button"
       data-testid="theme-toggle"
       onClick={onToggle}
     >
