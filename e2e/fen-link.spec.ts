@@ -59,6 +59,8 @@ test('with Black to move the engine plays first, then the player can move', asyn
     1,
   )
   await expect(page.locator('html')).toHaveAttribute('data-last-sound', 'move')
+  // The list starts with the engine's move as Black, on move 1.
+  await expect(page.getByTestId('move-list')).toContainText('1. …')
   // Now it is White's turn: the e4 pawn can move.
   await sq(page, 'e4').click()
   await expect(page.locator('[data-legal-move]').first()).toBeVisible()
