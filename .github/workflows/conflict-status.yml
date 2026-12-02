@@ -38,7 +38,7 @@ jobs:
           # GitHub recomputes mergeability in the background after main moves.
           [ "$EVENT" = push ] && sleep 30
           gh api "repos/$REPO/pulls?state=open&per_page=100" \
-            --jq '.[] | select(.head.ref | test("^factory/issue-[0-9]+$")) | .number' |
+            --jq '.[] | select(.head.ref | test("^factory/(issue|PAWN)-[0-9]+$")) | .number' |
             while read -r number; do
               mergeable=null
               for _ in 1 2 3 4 5 6; do
