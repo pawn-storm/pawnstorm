@@ -1,7 +1,9 @@
 import { useEffect } from 'react'
 import { Board } from './components/Board'
+import { ThemeToggle } from './components/ThemeToggle'
 import { exposeEngineTestHook, getEngine, useEngineStatus } from './engine'
 import { START_FEN } from './game/position'
+import { useTheme } from './theme/useTheme'
 
 const STATUS_TEXT = {
   loading: 'Engine loading…',
@@ -20,6 +22,7 @@ export default function App() {
       .catch(() => undefined)
   }, [])
 
+  const [theme, toggleTheme] = useTheme()
   return (
     <div className="app">
       <header className="app-header">
@@ -27,9 +30,10 @@ export default function App() {
         <p className="tagline">
           Play chess against an engine, right in your browser.
         </p>
+        <ThemeToggle theme={theme} onToggle={toggleTheme} />
       </header>
       <main className="app-main">
-        <Board fen={START_FEN} />
+        <Board fen={START_FEN} theme={theme} />
       </main>
       <footer className="app-footer">
         <a href="https://github.com/pawn-storm/pawnstorm">Source on GitHub</a> ·
