@@ -45,8 +45,12 @@ CI runs the same checks.
 - Test hooks: put `data-testid` (kebab-case, e.g. `new-game-button`, `move-list`) on interactive
   elements and page regions. The board already exposes `data-square="e4"` on each square and
   `data-piece="wP"` on each piece.
-- The engine must be deterministic in tests: the page accepts a URL parameter (the engine story
-  defines it) that makes the engine reply quickly with repeatable moves.
+- The engine must be deterministic in tests: open the page with `?engine=test` and the engine
+  searches to a fixed shallow depth, starting a new game before each search, so it replies quickly
+  with the same move for the same position. The footer's `data-testid="engine-status"` reads
+  "Engine ready" or "Engine unavailable". Playwright can call
+  `window.pawnstormEngine.getBestMove(fen)` (returns a UCI move such as `e2e4`); app code uses
+  `getBestMove` from `src/engine`.
 - Accessibility: real `<button>` elements, dialogs with `role="dialog"` and a label, everything
   usable by keyboard.
 - No new runtime dependency unless the story needs it; explain any you add in the PR.
@@ -58,8 +62,13 @@ CI runs the same checks.
 
 - One issue, one branch, one pull request. Keep pull requests small: under about 400 changed lines,
   not counting the lockfile.
-- Pull request title: `[#<issue>] <issue title>`. The body says `Closes #<issue>`, what changed,
-  how you tested it, and what a player will see differently.
+- Stories come from GitHub issues (branch `factory/issue-<n>`) or, from now on, from the Jira
+  project PAWN (branch `factory/PAWN-<n>`).
+- Pull request title: `[#<issue>] <issue title>`, or `[PAWN-<n>] <story summary>` for a Jira
+  story. The body says what changed, how you tested it, and what a player will see differently.
+  For a GitHub issue it ends with `Closes #<issue>`. For a Jira story it links the story and copies
+  the agreed acceptance criteria (the story's latest `h3. Triage` comment) word for word, since
+  reviewers do not read Jira.
 - Pull requests and reports carry no screenshots: GitHub's API cannot attach images. Reviewers
   judge the code; the QA agent checks every visible change in a real browser after review.
 - Cover every acceptance criterion with a test: unit tests for logic, a Playwright test for each
