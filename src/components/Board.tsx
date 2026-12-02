@@ -11,6 +11,8 @@ type BoardProps = {
   lastMove?: { from: string; to: string } | null
   /** Returns true when the move was legal and has been applied. */
   onMove?: (from: string, to: string) => boolean
+  /** When false nothing can be selected or dragged. */
+  interactive?: boolean
 }
 
 export function Board({
@@ -19,6 +21,7 @@ export function Board({
   theme,
   lastMove = null,
   onMove,
+  interactive = true,
 }: BoardProps) {
   const colors = BOARD_COLORS[theme]
   const [selected, setSelected] = useState<string | null>(null)
@@ -35,6 +38,7 @@ export function Board({
   const checkSquare = useMemo(() => checkedKingSquare(fen), [fen])
 
   function handleSquareClick(square: string) {
+    if (!interactive) return
     if (selected === null) {
       if (canSelect(fen, square)) setSelected(square)
       return
@@ -55,7 +59,7 @@ export function Board({
           id: 'main-board',
           position: fen,
           boardOrientation: orientation,
-          allowDragging: true,
+          allowDragging: interactive,
           onPieceDrop: ({ sourceSquare, targetSquare }) => {
             setSelected(null)
             return (

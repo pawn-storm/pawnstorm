@@ -24,6 +24,7 @@ export class Engine {
   private status: EngineStatus = 'loading'
   private readonly listeners = new Set<() => void>()
   private readonly lineHandlers = new Set<(line: string) => void>()
+  private readonly rejectors = new Set<(error: Error) => void>()
   private readonly depth: number
   private worker: Worker | null = null
   private ready: Promise<void> | null = null
@@ -71,6 +72,8 @@ export class Engine {
     this.worker?.terminate()
     this.worker = null
     this.setStatus('unavailable')
+    // Nobody should keep waiting for a worker that is gone.
+    this.rejectors.forEach((reject) => reject(new Error('Engine unavailable')))
   }
 
   private send(command: string) {
@@ -86,6 +89,11 @@ export class Engine {
       const done = () => {
         clearTimeout(timer)
         this.lineHandlers.delete(handler)
+        this.rejectors.delete(onFail)
+      }
+      const onFail = (error: Error) => {
+        done()
+        reject(error)
       }
       const handler = (line: string) => {
         try {
@@ -103,6 +111,7 @@ export class Engine {
         reject(new Error('Engine did not answer in time'))
       }, timeoutMs)
       this.lineHandlers.add(handler)
+      this.rejectors.add(onFail)
       if (command) this.send(command)
     })
   }

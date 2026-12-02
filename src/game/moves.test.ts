@@ -6,7 +6,9 @@ import {
   checkedKingSquare,
   legalDestinations,
   playMove,
+  sideToMove,
   tryMove,
+  tryUciMove,
 } from './moves'
 
 function play(...sans: string[]): string {
@@ -69,6 +71,30 @@ describe('canSelect', () => {
     expect(canSelect(START_FEN, 'e2')).toBe(true)
     expect(canSelect(START_FEN, 'e7')).toBe(false)
     expect(canSelect(START_FEN, 'e4')).toBe(false)
+  })
+})
+
+describe('tryUciMove', () => {
+  it('plays a move given in UCI notation', () => {
+    const fen = tryUciMove(play('e4'), 'e7e5')!
+    expect(pieceAt(fen, 'e5')).toBe('bp')
+    expect(pieceAt(fen, 'e7')).toBeNull()
+  })
+
+  it('plays a promotion', () => {
+    const fen = tryUciMove('7k/P7/8/8/8/8/8/K7 w - - 0 1', 'a7a8q')!
+    expect(pieceAt(fen, 'a8')).toBe('wq')
+  })
+
+  it('refuses an illegal move', () => {
+    expect(tryUciMove(START_FEN, 'e7e5')).toBeNull()
+  })
+})
+
+describe('sideToMove', () => {
+  it('reports whose turn it is', () => {
+    expect(sideToMove(START_FEN)).toBe('w')
+    expect(sideToMove(play('e4'))).toBe('b')
   })
 })
 

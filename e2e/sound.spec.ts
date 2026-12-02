@@ -26,7 +26,12 @@ test.beforeEach(async ({ page }) => {
       }
     }
   })
+  // Without an engine both sides are moved by hand, which these tests need.
+  await page.route('**/*stockfish*', (route) => route.abort())
   await page.goto('./')
+  await expect(page.getByTestId('engine-status')).toHaveText(
+    'Engine unavailable',
+  )
 })
 
 const contexts = (page: Page) =>
