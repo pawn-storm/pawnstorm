@@ -34,6 +34,9 @@ export default function App() {
   const [theme, toggleTheme] = useTheme()
   const [muted, toggleMuted] = useMuted()
   const [fen, setFen] = useState(START_FEN)
+  const [lastMove, setLastMove] = useState<{ from: string; to: string } | null>(
+    null,
+  )
 
   const [thinking, setThinking] = useState(false)
   const [engineSilent, setEngineSilent] = useState(false)
@@ -49,6 +52,7 @@ export default function App() {
     if (result === null) return false
     setFen(result.fen)
     playSound(result.capture ? 'capture' : 'move', muted)
+    setLastMove({ from, to })
     if (sideToMove(result.fen) === 'b') void replyWithEngine(result.fen)
     return true
   }
@@ -58,9 +62,11 @@ export default function App() {
     setThinking(true)
     setEngineSilent(false)
     try {
-      const reply = tryUciMove(position, await getBestMove(position))
+      const uci = await getBestMove(position)
+      const reply = tryUciMove(position, uci)
       if (reply === null) throw new Error('Engine sent an illegal move')
       setFen(reply)
+      setLastMove({ from: uci.slice(0, 2), to: uci.slice(2, 4) })
     } catch {
       setEngineSilent(true)
     } finally {
@@ -85,6 +91,7 @@ export default function App() {
         <Board
           fen={fen}
           theme={theme}
+          lastMove={lastMove}
           onMove={handleMove}
           interactive={canMove}
         />

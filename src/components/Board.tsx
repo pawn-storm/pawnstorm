@@ -1,12 +1,14 @@
-import { useState } from 'react'
+import { useMemo, useState } from 'react'
 import { Chessboard } from 'react-chessboard'
-import { canSelect } from '../game/moves'
+import { canSelect, checkedKingSquare, legalDestinations } from '../game/moves'
 import { BOARD_COLORS, type Theme } from '../theme/theme'
 
 type BoardProps = {
   fen: string
   orientation?: 'white' | 'black'
   theme: Theme
+  /** The squares of the move just played, kept highlighted. */
+  lastMove?: { from: string; to: string } | null
   /** Returns true when the move was legal and has been applied. */
   onMove?: (from: string, to: string) => boolean
   /** When false nothing can be selected or dragged. */
@@ -17,11 +19,23 @@ export function Board({
   fen,
   orientation = 'white',
   theme,
+  lastMove = null,
   onMove,
   interactive = true,
 }: BoardProps) {
   const colors = BOARD_COLORS[theme]
   const [selected, setSelected] = useState<string | null>(null)
+
+  const destinations = useMemo(
+    () =>
+      new Map(
+        selected
+          ? legalDestinations(fen, selected).map((d) => [d.square, d])
+          : [],
+      ),
+    [fen, selected],
+  )
+  const checkSquare = useMemo(() => checkedKingSquare(fen), [fen])
 
   function handleSquareClick(square: string) {
     if (!interactive) return
@@ -50,6 +64,30 @@ export function Board({
             setSelected(null)
             return (
               targetSquare !== null && !!onMove?.(sourceSquare, targetSquare)
+            )
+          },
+          onPieceDrag: ({ square }) => {
+            if (square !== null && canSelect(fen, square)) setSelected(square)
+          },
+          onPieceDragCancel: () => setSelected(null),
+          squareRenderer: ({ square, children }) => {
+            const destination = destinations.get(square)
+            return (
+              <div
+                className="square"
+                data-testid={`square-${square}`}
+                data-selected={square === selected || undefined}
+                data-legal-move={destination ? 'true' : undefined}
+                data-capture={destination?.capture || undefined}
+                data-last-move={
+                  square === lastMove?.from || square === lastMove?.to
+                    ? 'true'
+                    : undefined
+                }
+                data-check={square === checkSquare || undefined}
+              >
+                {children}
+              </div>
             )
           },
           onSquareClick: ({ square }) => handleSquareClick(square),
