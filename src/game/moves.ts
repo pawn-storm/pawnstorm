@@ -9,16 +9,33 @@ export function tryMove(fen: string, from: string, to: string): string | null {
   return playMove(fen, from, to)?.fen ?? null
 }
 
-/** Like tryMove, but also says whether the move captured (en passant included). */
+export type PlayedMove = {
+  from: string
+  to: string
+  /** Standard algebraic notation, with + for check and # for mate. */
+  san: string
+  /** The position after the move. */
+  fen: string
+  capture: boolean
+}
+
+/** Like tryMove, but also says what was played (notation, capture, en passant included). */
 export function playMove(
   fen: string,
   from: string,
   to: string,
-): { fen: string; capture: boolean } | null {
+  promotion?: string,
+): PlayedMove | null {
   const game = new Chess(fen)
   try {
-    const move = game.move({ from, to })
-    return { fen: game.fen(), capture: move.isCapture() || move.isEnPassant() }
+    const move = game.move({ from, to, promotion })
+    return {
+      from,
+      to,
+      san: move.san,
+      fen: game.fen(),
+      capture: move.isCapture() || move.isEnPassant(),
+    }
   } catch {
     return null
   }
@@ -29,17 +46,17 @@ export function playMove(
  * new FEN, or null when the move is illegal.
  */
 export function tryUciMove(fen: string, uci: string): string | null {
-  const game = new Chess(fen)
-  try {
-    game.move({
-      from: uci.slice(0, 2),
-      to: uci.slice(2, 4),
-      promotion: uci.slice(4) || undefined,
-    })
-  } catch {
-    return null
-  }
-  return game.fen()
+  return playUciMove(fen, uci)?.fen ?? null
+}
+
+/** Like tryUciMove, but returns the full move played. */
+export function playUciMove(fen: string, uci: string): PlayedMove | null {
+  return playMove(
+    fen,
+    uci.slice(0, 2),
+    uci.slice(2, 4),
+    uci.slice(4) || undefined,
+  )
 }
 
 /** The side to move in the position: 'w' or 'b'. */

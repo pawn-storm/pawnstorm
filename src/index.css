@@ -98,10 +98,112 @@ body {
   align-items: flex-start;
 }
 
+/* The board and the move list. Narrow: the list sits below the board.
+   Wide: the list sits beside it. */
+.play-area {
+  --moves-height: 9.5rem;
+  --moves-width: 14rem;
+  --gap: 1rem;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--gap);
+  width: 100%;
+  height: 100%;
+}
+
 /* Largest square that fits the space left under the header, up to 560px. */
 .board {
-  width: min(100cqw, 100cqh, 560px);
+  flex: none;
+  width: min(100cqw, 100cqh - var(--moves-height) - var(--gap), 560px);
   aspect-ratio: 1;
+}
+
+.moves {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+  width: min(100cqw, 560px);
+  height: var(--moves-height);
+  min-height: 0;
+}
+
+.moves-scroll {
+  flex: 1;
+  min-height: 0;
+  position: relative;
+  overflow-y: auto;
+  border: 1px solid var(--muted);
+  border-radius: 0.4rem;
+}
+
+.move-list {
+  margin: 0;
+  padding: 0.25rem 0.5rem;
+  list-style: none;
+}
+
+.move-row {
+  display: flex;
+  align-items: center;
+  gap: 0.25rem;
+}
+
+.move-number {
+  width: 2rem;
+  color: var(--muted);
+}
+
+.move {
+  padding: 0.15rem 0.5rem;
+  font: inherit;
+  color: var(--ink);
+  background: transparent;
+  border: 0;
+  border-radius: 0.3rem;
+  cursor: pointer;
+  min-width: 3.5rem;
+  text-align: left;
+}
+
+.move[aria-current] {
+  background: rgba(255, 221, 0, 0.5);
+  font-weight: 600;
+}
+
+.move:focus-visible {
+  outline: 2px solid var(--ink);
+}
+
+.move-steps {
+  display: flex;
+  gap: 0.5rem;
+}
+
+.move-steps .header-button {
+  flex: 1;
+}
+
+.header-button:disabled {
+  opacity: 0.4;
+  cursor: default;
+}
+
+@container (min-width: 760px) {
+  .play-area {
+    flex-direction: row;
+    align-items: flex-start;
+    justify-content: center;
+  }
+
+  .board {
+    width: min(100cqw - var(--moves-width) - var(--gap), 100cqh, 560px);
+  }
+
+  .moves {
+    width: var(--moves-width);
+    height: min(100cqh, 560px);
+  }
 }
 
 @media (max-height: 500px) {
