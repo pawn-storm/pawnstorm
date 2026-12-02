@@ -29,17 +29,25 @@ export function playMove(
  * new FEN, or null when the move is illegal.
  */
 export function tryUciMove(fen: string, uci: string): string | null {
+  return playUciMove(fen, uci)?.fen ?? null
+}
+
+/** Like tryUciMove, but also says whether the move captured (en passant included). */
+export function playUciMove(
+  fen: string,
+  uci: string,
+): { fen: string; capture: boolean } | null {
   const game = new Chess(fen)
   try {
-    game.move({
+    const move = game.move({
       from: uci.slice(0, 2),
       to: uci.slice(2, 4),
       promotion: uci.slice(4) || undefined,
     })
+    return { fen: game.fen(), capture: move.isCapture() || move.isEnPassant() }
   } catch {
     return null
   }
-  return game.fen()
 }
 
 /** The side to move in the position: 'w' or 'b'. */

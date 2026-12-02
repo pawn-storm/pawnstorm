@@ -1,6 +1,6 @@
 import { Board } from './components/Board'
 import { useEffect, useRef, useState } from 'react'
-import { playMove, sideToMove, tryUciMove } from './game/moves'
+import { playMove, playUciMove, sideToMove } from './game/moves'
 import { ThemeToggle } from './components/ThemeToggle'
 import { MuteToggle } from './components/MuteToggle'
 import { playSound } from './sound/sound'
@@ -48,6 +48,8 @@ export default function App({
   const [thinking, setThinking] = useState(false)
   const [engineSilent, setEngineSilent] = useState(false)
   const thinkingRef = useRef(false)
+  const mutedRef = useRef(muted)
+  mutedRef.current = muted
 
   // The player is White and the engine answers as Black. When the engine
   // cannot reply, the player moves Black's pieces too so the game is not stuck.
@@ -79,9 +81,10 @@ export default function App({
     setEngineSilent(false)
     try {
       const uci = await getBestMove(position)
-      const reply = tryUciMove(position, uci)
+      const reply = playUciMove(position, uci)
       if (reply === null) throw new Error('Engine sent an illegal move')
-      setFen(reply)
+      setFen(reply.fen)
+      playSound(reply.capture ? 'capture' : 'move', mutedRef.current)
       setLastMove({ from: uci.slice(0, 2), to: uci.slice(2, 4) })
     } catch {
       setEngineSilent(true)

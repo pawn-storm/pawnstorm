@@ -113,6 +113,25 @@ describe('App start position from the link', () => {
     expect(getBestMove).toHaveBeenCalledWith(AFTER_E4)
   })
 
+  it('plays the move sound for the engine first move unless muted', async () => {
+    vi.mocked(getBestMove).mockResolvedValueOnce('e7e5')
+    render(<App start={{ fen: AFTER_E4, rejected: false }} />)
+    await vi.waitFor(() =>
+      expect(document.documentElement.dataset.lastSound).toBe('move'),
+    )
+  })
+
+  it('stays silent for the engine first move when muted', async () => {
+    localStorage.setItem('pawnstorm-muted', 'true')
+    vi.mocked(getBestMove).mockResolvedValueOnce('e7e5')
+    render(<App start={{ fen: AFTER_E4, rejected: false }} />)
+    await vi.waitFor(() =>
+      expect(screen.getByTestId('square-e5')).toBeInTheDocument(),
+    )
+    await new Promise((r) => setTimeout(r, 20))
+    expect(document.documentElement.dataset.lastSound).toBeUndefined()
+  })
+
   it('does not ask the engine when White is to move', () => {
     render(<App />)
     expect(getBestMove).not.toHaveBeenCalled()
