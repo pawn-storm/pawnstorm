@@ -6,13 +6,22 @@ import type { Square } from 'chess.js'
  * move is illegal. Promotion moves are refused until the promotion story.
  */
 export function tryMove(fen: string, from: string, to: string): string | null {
+  return playMove(fen, from, to)?.fen ?? null
+}
+
+/** Like tryMove, but also says whether the move captured (en passant included). */
+export function playMove(
+  fen: string,
+  from: string,
+  to: string,
+): { fen: string; capture: boolean } | null {
   const game = new Chess(fen)
   try {
-    game.move({ from, to })
+    const move = game.move({ from, to })
+    return { fen: game.fen(), capture: move.isCapture() || move.isEnPassant() }
   } catch {
     return null
   }
-  return game.fen()
 }
 
 /**

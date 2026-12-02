@@ -1,7 +1,7 @@
 import { Chess } from 'chess.js'
 import { describe, expect, it } from 'vitest'
 import { START_FEN } from './position'
-import { canSelect, sideToMove, tryMove, tryUciMove } from './moves'
+import { canSelect, playMove, sideToMove, tryMove, tryUciMove } from './moves'
 
 function play(...sans: string[]): string {
   const game = new Chess()
@@ -87,5 +87,25 @@ describe('sideToMove', () => {
   it('reports whose turn it is', () => {
     expect(sideToMove(START_FEN)).toBe('w')
     expect(sideToMove(play('e4'))).toBe('b')
+  })
+})
+
+describe('playMove', () => {
+  it('reports a quiet move as no capture', () => {
+    expect(playMove(START_FEN, 'e2', 'e4')?.capture).toBe(false)
+  })
+
+  it('reports a capture', () => {
+    expect(playMove(play('e4', 'd5'), 'e4', 'd5')?.capture).toBe(true)
+  })
+
+  it('reports en passant as a capture', () => {
+    expect(playMove(play('e4', 'a6', 'e5', 'd5'), 'e5', 'd6')?.capture).toBe(
+      true,
+    )
+  })
+
+  it('returns null for an illegal move', () => {
+    expect(playMove(START_FEN, 'e2', 'e5')).toBeNull()
   })
 })

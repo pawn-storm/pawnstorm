@@ -46,4 +46,27 @@ describe('App', () => {
     render(<App />)
     expect(document.documentElement.dataset.theme).toBe('dark')
   })
+
+  it('has a mute button that toggles, names its action and is remembered', async () => {
+    const user = userEvent.setup()
+    const { unmount } = render(<App />)
+    const button = screen.getByTestId('mute-toggle')
+    expect(button.tagName).toBe('BUTTON')
+    expect(button).toHaveAccessibleName('Mute sounds')
+    expect(button).toHaveAttribute('aria-pressed', 'false')
+    await user.click(button)
+    expect(button).toHaveAccessibleName('Unmute sounds')
+    expect(button).toHaveAttribute('aria-pressed', 'true')
+    unmount()
+    render(<App />)
+    expect(screen.getByTestId('mute-toggle')).toHaveAttribute(
+      'aria-pressed',
+      'true',
+    )
+  })
+
+  it('sets no sound on load', () => {
+    render(<App />)
+    expect(document.documentElement.dataset.lastSound).toBeUndefined()
+  })
 })
