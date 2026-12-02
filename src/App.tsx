@@ -26,11 +26,15 @@ export default function App() {
 
   const [theme, toggleTheme] = useTheme()
   const [fen, setFen] = useState(START_FEN)
+  const [lastMove, setLastMove] = useState<{ from: string; to: string } | null>(
+    null,
+  )
 
   function handleMove(from: string, to: string) {
     const next = tryMove(fen, from, to)
     if (next === null) return false
     setFen(next)
+    setLastMove({ from, to })
     return true
   }
 
@@ -44,7 +48,12 @@ export default function App() {
         <ThemeToggle theme={theme} onToggle={toggleTheme} />
       </header>
       <main className="app-main">
-        <Board fen={fen} theme={theme} onMove={handleMove} />
+        <Board
+          fen={fen}
+          theme={theme}
+          lastMove={lastMove}
+          onMove={handleMove}
+        />
       </main>
       <footer className="app-footer">
         <a href="https://github.com/pawn-storm/pawnstorm">Source on GitHub</a> ·

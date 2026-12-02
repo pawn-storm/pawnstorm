@@ -1,7 +1,12 @@
 import { Chess } from 'chess.js'
 import { describe, expect, it } from 'vitest'
 import { START_FEN } from './position'
-import { canSelect, tryMove } from './moves'
+import {
+  canSelect,
+  checkedKingSquare,
+  legalDestinations,
+  tryMove,
+} from './moves'
 
 function play(...sans: string[]): string {
   const game = new Chess()
@@ -63,5 +68,43 @@ describe('canSelect', () => {
     expect(canSelect(START_FEN, 'e2')).toBe(true)
     expect(canSelect(START_FEN, 'e7')).toBe(false)
     expect(canSelect(START_FEN, 'e4')).toBe(false)
+  })
+})
+
+describe('legalDestinations', () => {
+  const squares = (fen: string, sq: string) =>
+    legalDestinations(fen, sq)
+      .map((d) => d.square)
+      .sort()
+
+  it('lists the knight moves from g1', () => {
+    expect(squares(START_FEN, 'g1')).toEqual(['f3', 'h3'])
+  })
+
+  it('lists the pawn moves from e2', () => {
+    expect(squares(START_FEN, 'e2')).toEqual(['e3', 'e4'])
+  })
+
+  it('flags captures', () => {
+    const dests = legalDestinations(play('e4', 'd5'), 'e4')
+    expect(dests.find((d) => d.square === 'd5')?.capture).toBe(true)
+    expect(dests.find((d) => d.square === 'e5')?.capture).toBe(false)
+  })
+
+  it('lists nothing for an empty square or the side not on move', () => {
+    expect(legalDestinations(START_FEN, 'e4')).toEqual([])
+    expect(legalDestinations(START_FEN, 'e7')).toEqual([])
+  })
+})
+
+describe('checkedKingSquare', () => {
+  it('is null when not in check', () => {
+    expect(checkedKingSquare(START_FEN)).toBeNull()
+  })
+
+  it('finds the king in check, and clears when out of check', () => {
+    const inCheck = play('e4', 'f5', 'Qh5+')
+    expect(checkedKingSquare(inCheck)).toBe('e8')
+    expect(checkedKingSquare(tryMove(inCheck, 'g7', 'g6')!)).toBeNull()
   })
 })
