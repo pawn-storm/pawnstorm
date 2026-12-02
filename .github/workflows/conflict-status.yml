@@ -5,10 +5,15 @@ name: Conflict status
 # pull request only when `software-factory/review` fails, so without this a conflicted pull
 # request waits forever. The failure is set once per head commit; the developer's next push
 # is a new head that goes through review and QA again.
+#
+# GitHub runs no pull_request workflows (CI, review status) for a pull request that conflicts,
+# so a head pushed to an already conflicted branch would carry no status at all; pushes to
+# factory branches are marked here too. The schedule is only a backstop: GitHub may delay
+# or skip scheduled runs.
 
 on:
   push:
-    branches: [main]
+    branches: [main, 'factory/**']
   schedule:
     - cron: '*/15 * * * *'
   workflow_dispatch:

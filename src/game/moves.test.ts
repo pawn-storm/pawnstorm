@@ -5,6 +5,7 @@ import {
   canSelect,
   checkedKingSquare,
   legalDestinations,
+  playMove,
   tryMove,
 } from './moves'
 
@@ -106,5 +107,25 @@ describe('checkedKingSquare', () => {
     const inCheck = play('e4', 'f5', 'Qh5+')
     expect(checkedKingSquare(inCheck)).toBe('e8')
     expect(checkedKingSquare(tryMove(inCheck, 'g7', 'g6')!)).toBeNull()
+  })
+})
+
+describe('playMove', () => {
+  it('reports a quiet move as no capture', () => {
+    expect(playMove(START_FEN, 'e2', 'e4')?.capture).toBe(false)
+  })
+
+  it('reports a capture', () => {
+    expect(playMove(play('e4', 'd5'), 'e4', 'd5')?.capture).toBe(true)
+  })
+
+  it('reports en passant as a capture', () => {
+    expect(playMove(play('e4', 'a6', 'e5', 'd5'), 'e5', 'd6')?.capture).toBe(
+      true,
+    )
+  })
+
+  it('returns null for an illegal move', () => {
+    expect(playMove(START_FEN, 'e2', 'e5')).toBeNull()
   })
 })
