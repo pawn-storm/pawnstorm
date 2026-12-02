@@ -1,0 +1,22 @@
+import { Chess } from 'chess.js'
+import type { Square } from 'chess.js'
+
+/**
+ * Plays from -> to on the position and returns the new FEN, or null when the
+ * move is illegal. Promotion moves are refused until the promotion story.
+ */
+export function tryMove(fen: string, from: string, to: string): string | null {
+  const game = new Chess(fen)
+  try {
+    game.move({ from, to })
+  } catch {
+    return null
+  }
+  return game.fen()
+}
+
+/** True when the square holds a piece of the side to move. */
+export function canSelect(fen: string, square: string): boolean {
+  const game = new Chess(fen)
+  return game.get(square as Square)?.color === game.turn()
+}

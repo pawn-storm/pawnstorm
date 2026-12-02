@@ -1,5 +1,7 @@
 import { useEffect } from 'react'
 import { Board } from './components/Board'
+import { useState } from 'react'
+import { tryMove } from './game/moves'
 import { ThemeToggle } from './components/ThemeToggle'
 import { exposeEngineTestHook, getEngine, useEngineStatus } from './engine'
 import { START_FEN } from './game/position'
@@ -23,6 +25,15 @@ export default function App() {
   }, [])
 
   const [theme, toggleTheme] = useTheme()
+  const [fen, setFen] = useState(START_FEN)
+
+  function handleMove(from: string, to: string) {
+    const next = tryMove(fen, from, to)
+    if (next === null) return false
+    setFen(next)
+    return true
+  }
+
   return (
     <div className="app">
       <header className="app-header">
@@ -33,7 +44,7 @@ export default function App() {
         <ThemeToggle theme={theme} onToggle={toggleTheme} />
       </header>
       <main className="app-main">
-        <Board fen={START_FEN} theme={theme} />
+        <Board fen={fen} theme={theme} onMove={handleMove} />
       </main>
       <footer className="app-footer">
         <a href="https://github.com/pawn-storm/pawnstorm">Source on GitHub</a> ·
