@@ -1,8 +1,19 @@
 import { cleanup, render, screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
-import { describe, expect, it } from 'vitest'
+import { beforeEach, describe, expect, it, vi } from 'vitest'
 import packageJson from '../package.json'
 import App from './App'
+import { getBestMove } from './engine'
+import { START_FEN } from './game/position'
+
+vi.mock('./engine', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('./engine')>()),
+  getBestMove: vi.fn(() => new Promise<string>(() => undefined)),
+}))
+
+beforeEach(() => {
+  vi.mocked(getBestMove).mockClear()
+})
 
 describe('App', () => {
   it('shows the title and a board in the starting position', () => {
@@ -68,5 +79,42 @@ describe('App', () => {
   it('sets no sound on load', () => {
     render(<App />)
     expect(document.documentElement.dataset.lastSound).toBeUndefined()
+  })
+})
+
+describe('App start position from the link', () => {
+  const AFTER_E4 = 'rnbqkbnr/pppppppp/8/8/4P3/8/PPPP1PPP/RNBQKBNR b KQkq - 0 1'
+
+  it('shows the given position and no message', () => {
+    const { container } = render(
+      <App
+        start={{ fen: 'k7/4P3/8/8/8/8/8/4K3 w - - 0 1', rejected: false }}
+      />,
+    )
+    expect(container.querySelectorAll('[data-piece]')).toHaveLength(3)
+    expect(screen.queryByTestId('fen-message')).not.toBeInTheDocument()
+  })
+
+  it('says so when the link position could not be used', () => {
+    const { container } = render(
+      <App start={{ fen: START_FEN, rejected: true }} />,
+    )
+    expect(screen.getByTestId('fen-message')).toBeVisible()
+    expect(container.querySelectorAll('[data-piece]')).toHaveLength(32)
+  })
+
+  it('shows no message by default', () => {
+    render(<App />)
+    expect(screen.queryByTestId('fen-message')).not.toBeInTheDocument()
+  })
+
+  it('asks the engine for the first move when Black is to move', () => {
+    render(<App start={{ fen: AFTER_E4, rejected: false }} />)
+    expect(getBestMove).toHaveBeenCalledWith(AFTER_E4)
+  })
+
+  it('does not ask the engine when White is to move', () => {
+    render(<App />)
+    expect(getBestMove).not.toHaveBeenCalled()
   })
 })

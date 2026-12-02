@@ -11,7 +11,7 @@ import {
   getEngine,
   useEngineStatus,
 } from './engine'
-import { START_FEN } from './game/position'
+import { startPositionFromSearch, type StartPosition } from './game/position'
 import { useTheme } from './theme/useTheme'
 
 const STATUS_TEXT = {
@@ -20,7 +20,14 @@ const STATUS_TEXT = {
   unavailable: 'Engine unavailable',
 }
 
-export default function App() {
+// The link is read once, when the page loads.
+const linkedStart = startPositionFromSearch(window.location.search)
+
+export default function App({
+  start = linkedStart,
+}: {
+  start?: StartPosition
+}) {
   const engineStatus = useEngineStatus()
 
   // Effects run after the board has rendered, so the engine never delays it.
@@ -33,7 +40,7 @@ export default function App() {
 
   const [theme, toggleTheme] = useTheme()
   const [muted, toggleMuted] = useMuted()
-  const [fen, setFen] = useState(START_FEN)
+  const [fen, setFen] = useState(start.fen)
   const [lastMove, setLastMove] = useState<{ from: string; to: string } | null>(
     null,
   )
@@ -45,6 +52,15 @@ export default function App() {
   // The player is White and the engine answers as Black. When the engine
   // cannot reply, the player moves Black's pieces too so the game is not stuck.
   const canMove = !thinking && (sideToMove(fen) === 'w' || engineSilent)
+
+  // A link may start with Black to move; the engine then plays first.
+  useEffect(() => {
+    if (sideToMove(start.fen) === 'b' && !thinkingRef.current) {
+      void replyWithEngine(start.fen)
+    }
+    // Only on load.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [])
 
   function handleMove(from: string, to: string) {
     if (thinkingRef.current || !canMove) return false
@@ -87,6 +103,11 @@ export default function App() {
           <MuteToggle muted={muted} onToggle={toggleMuted} />
         </div>
       </header>
+      {start.rejected && (
+        <p role="status" className="fen-message" data-testid="fen-message">
+          The position in the link could not be used, so this is a new game.
+        </p>
+      )}
       <main className="app-main">
         <Board
           fen={fen}
