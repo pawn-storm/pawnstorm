@@ -61,7 +61,8 @@ export async function launch(args = []) {
  * Plays one move by `mode` ('drag' or 'click') and measures it: milliseconds from the last
  * pointer-up until the piece nearest the target is within a quarter square of its centre and has
  * stopped moving (under 0.5 px between frames) for two frames, frame
- * intervals while it moved, and the slowest input-to-paint latency. `null` animationMs means the
+ * intervals while it moved, each frame's largest piece offset from a square centre (see
+ * transitFrames), and the slowest input-to-paint latency. `null` animationMs means the
  * piece never arrived (an illegal or ignored move).
  */
 export async function measureMove(page, rect, site, from, to, mode) {
@@ -86,13 +87,15 @@ export async function measureMove(page, rect, site, from, to, mode) {
   }
   const { board, piece } = SITES[site]
   return page.evaluate(
-    ({ board, piece, target, cell }) =>
+    ({ board, piece, target, cell, origin }) =>
       new Promise((resolve) => {
         const m = window.__measure
         const started = performance.now()
         let restingFrames = 0
         let restAt = null
         let previous = null
+        // Per frame, the largest distance (in squares) of any piece from its nearest square centre.
+        const offsets = []
         const finish = (settledAt) =>
           // A few more frames, so a jank right after the piece lands is counted too.
           setTimeout(() => {
@@ -104,6 +107,7 @@ export async function measureMove(page, rect, site, from, to, mode) {
                   ? null
                   : Math.max(0, settledAt - m.upAt),
               intervals,
+              offsets,
               inputToPaintMs: m.events.length ? Math.max(...m.events) : 0,
             })
           }, 150)
@@ -112,9 +116,16 @@ export async function measureMove(page, rect, site, from, to, mode) {
           // Piece boxes need not be square (an SVG can be taller than its cell), so "at rest" is
           // near the target and no longer moving, not an exact centre match.
           let nearest = null
+          let offset = 0
           for (const el of root ? root.querySelectorAll(piece) : []) {
             const r = el.getBoundingClientRect()
             const centre = { x: r.x + r.width / 2, y: r.y + r.height / 2 }
+            const fx = (centre.x - origin.x) / cell - 0.5
+            const fy = (centre.y - origin.y) / cell - 0.5
+            offset = Math.max(
+              offset,
+              Math.hypot(fx - Math.round(fx), fy - Math.round(fy)),
+            )
             const distance = Math.hypot(
               centre.x - target.x,
               centre.y - target.y,
@@ -122,6 +133,7 @@ export async function measureMove(page, rect, site, from, to, mode) {
             if (!nearest || distance < nearest.distance)
               nearest = { distance, ...centre }
           }
+          offsets.push(offset)
           const still =
             nearest &&
             previous &&
@@ -138,6 +150,12 @@ export async function measureMove(page, rect, site, from, to, mode) {
         }
         requestAnimationFrame(check)
       }),
-    { board, piece, target: b, cell: rect.width / 8 },
+    {
+      board,
+      piece,
+      target: b,
+      cell: rect.width / 8,
+      origin: { x: rect.x, y: rect.y },
+    },
   )
 }
