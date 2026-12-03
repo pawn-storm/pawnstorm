@@ -70,7 +70,8 @@ body {
   display: flex;
   flex-wrap: wrap;
   justify-content: center;
-  gap: 0.5rem;
+  /* Four buttons and the level select wrap to three rows on a phone. */
+  gap: 0.25rem 0.5rem;
 }
 
 .header-button {
@@ -105,6 +106,7 @@ body {
   --moves-width: 14rem;
   --gap: 1rem;
   --thinking-height: 1.5rem;
+  --hint-height: 1.5rem;
   display: flex;
   flex-direction: column;
   align-items: center;
@@ -125,7 +127,8 @@ body {
   flex: none;
   width: min(
     100cqw,
-    100cqh - var(--moves-height) - var(--gap) - var(--thinking-height),
+    100cqh - var(--moves-height) - var(--gap) - var(--thinking-height) -
+      var(--hint-height),
     560px
   );
   aspect-ratio: 1;
@@ -142,6 +145,23 @@ body {
   white-space: nowrap;
   font-size: 0.95rem;
   color: var(--muted);
+}
+
+/* Always present, like the thinking slot, so a hint appearing moves nothing. */
+.hint-slot {
+  flex: none;
+  height: var(--hint-height);
+  line-height: var(--hint-height);
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: 0.95rem;
+  color: var(--ink);
+}
+
+.hint-button {
+  min-width: 6.5rem;
 }
 
 .visually-hidden {
@@ -218,6 +238,10 @@ body {
   flex: 1;
 }
 
+.header-button[aria-busy='true'] {
+  cursor: progress;
+}
+
 .header-button:disabled {
   opacity: 0.4;
   cursor: default;
@@ -243,6 +267,16 @@ body {
   .engine-thinking-slot {
     position: absolute;
     top: 100%;
+    left: 0;
+    right: 0;
+    height: 1.25rem;
+    line-height: 1.25rem;
+    text-align: center;
+  }
+
+  .hint-slot {
+    position: absolute;
+    top: calc(100% + 1.25rem);
     left: 0;
     right: 0;
     height: 1.25rem;

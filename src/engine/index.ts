@@ -21,6 +21,11 @@ export function getBestMove(fen: string): Promise<string> {
   return getEngine().getBestMove(fen)
 }
 
+/** Like getBestMove, but at full strength whatever level is chosen: for hints. */
+export function getHintMove(fen: string): Promise<string> {
+  return getEngine().getBestMove(fen, true)
+}
+
 export function useEngineStatus(): EngineStatus {
   const current = getEngine()
   return useSyncExternalStore(current.subscribe, current.getStatus)
