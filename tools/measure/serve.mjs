@@ -1,11 +1,11 @@
-// Serves the reference page and chessground from node_modules on a free local port.
+// Serves the reference page and @lichess-org/chessground from node_modules on a free local port.
 import { createServer } from 'node:http'
 import { readFile } from 'node:fs/promises'
 import { extname, join, normalize } from 'node:path'
 import { fileURLToPath } from 'node:url'
 
 const here = fileURLToPath(new URL('.', import.meta.url))
-const chessground = join(here, '../../node_modules/chessground')
+const chessground = join(here, '../../node_modules/@lichess-org/chessground')
 const ROOTS = [
   ['/chessground/', join(chessground, 'dist')],
   ['/assets/', join(chessground, 'assets')],
