@@ -8,7 +8,8 @@ import { PromotionPicker } from './components/PromotionPicker'
 import type { PromotionPiece } from './components/PromotionPicker'
 import { MoveList } from './components/MoveList'
 import { ResultDialog } from './components/ResultDialog'
-import { gameResult, resultText } from './game/result'
+import { ConfirmDialog } from './components/ConfirmDialog'
+import { gameResult, resultText, type GameResult } from './game/result'
 import { ThemeToggle } from './components/ThemeToggle'
 import { MuteToggle } from './components/MuteToggle'
 import { playSound } from './sound/sound'
@@ -74,7 +75,11 @@ export default function App({
   const shownMove = shown > 0 ? moves[shown - 1] : null
 
   // Repetition counts the whole game, so the result comes from the moves.
-  const result = gameResult(start.fen, moves)
+  const [resigned, setResigned] = useState(false)
+  const result: GameResult | null = resigned
+    ? { kind: 'resignation' }
+    : gameResult(start.fen, moves)
+  const [confirmingResign, setConfirmingResign] = useState(false)
   const [resultClosed, setResultClosed] = useState(false)
   const closeResult = useCallback(() => setResultClosed(true), [])
 
@@ -120,7 +125,8 @@ export default function App({
   useEffect(() => {
     fenRef.current = fen
   }, [fen])
-  const hintHere = hint?.fen === fen && viewing === null ? hint : null
+  const hintHere =
+    hint?.fen === fen && viewing === null && result === null ? hint : null
   const hintMessage = hintHere
     ? ((hintHere.uci && hintText(fen, hintHere.uci)) ?? 'No hint available')
     : ''
@@ -179,6 +185,15 @@ export default function App({
     return true
   }
 
+  function resign() {
+    epochRef.current += 1
+    setConfirmingResign(false)
+    setPending(null)
+    setResigned(true)
+    thinkingRef.current = false
+    setThinking(false)
+  }
+
   async function replyWithEngine(position: string) {
     const epoch = epochRef.current
     const stale = () => epoch !== epochRef.current
@@ -211,6 +226,7 @@ export default function App({
     setPending(null)
     setHint(null)
     setHintPending(null)
+    setResigned(false)
     setResultClosed(false)
     stopSearch()
   }
@@ -261,6 +277,15 @@ export default function App({
             onClick={takeBack}
           >
             Take back
+          </button>
+          <button
+            type="button"
+            className="header-button"
+            data-testid="resign-button"
+            disabled={result !== null}
+            onClick={() => setConfirmingResign(true)}
+          >
+            Resign
           </button>
           <button
             type="button"
@@ -350,6 +375,14 @@ export default function App({
           </p>
         )}
       </main>
+      {confirmingResign && result === null && (
+        <ConfirmDialog
+          title="Resign this game?"
+          confirmLabel="Resign"
+          onConfirm={resign}
+          onCancel={() => setConfirmingResign(false)}
+        />
+      )}
       {result && !resultClosed && (
         <ResultDialog
           text={resultText(result)}
