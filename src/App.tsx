@@ -1,8 +1,10 @@
 import { Board } from './components/Board'
 import { useEffect, useRef, useState } from 'react'
-import { playMove, playUciMove, sideToMove } from './game/moves'
+import { isPromotion, playMove, playUciMove, sideToMove } from './game/moves'
 import type { PlayedMove } from './game/moves'
 import { positionAfter } from './game/history'
+import { PromotionPicker } from './components/PromotionPicker'
+import type { PromotionPiece } from './components/PromotionPicker'
 import { MoveList } from './components/MoveList'
 import { ThemeToggle } from './components/ThemeToggle'
 import { MuteToggle } from './components/MuteToggle'
@@ -82,9 +84,27 @@ export default function App({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [])
 
+  // A pawn move to the last rank waits here until a piece is chosen.
+  const [pending, setPending] = useState<{ from: string; to: string } | null>(
+    null,
+  )
+
   function handleMove(from: string, to: string) {
     if (thinkingRef.current || !canMove) return false
-    const result = playMove(fen, from, to)
+    if (isPromotion(fen, from, to)) {
+      setPending({ from, to })
+      return false
+    }
+    return play(from, to)
+  }
+
+  function choosePiece(piece: PromotionPiece) {
+    if (pending && canMove) play(pending.from, pending.to, piece)
+    setPending(null)
+  }
+
+  function play(from: string, to: string, promotion?: string) {
+    const result = playMove(fen, from, to, promotion)
     if (result === null) return false
     setMoves((played) => [...played, result])
     playSound(result.capture ? 'capture' : 'move', muted)
@@ -150,7 +170,15 @@ export default function App({
               lastMove={shownMove}
               onMove={handleMove}
               interactive={canMove}
-            />
+            >
+              {pending && canMove && (
+                <PromotionPicker
+                  square={pending.to}
+                  onChoose={choosePiece}
+                  onCancel={() => setPending(null)}
+                />
+              )}
+            </Board>
             {/* The status region stays mounted and keeps its height, so only
                 its content changes: no layout shift, one announcement. */}
             <div
