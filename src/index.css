@@ -326,3 +326,10 @@ body {
 .promotion-picker button:focus-visible {
   background: rgba(255, 221, 0, 0.6);
 }
+
+.level-control {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  font-size: 0.875rem;
+}

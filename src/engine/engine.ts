@@ -1,5 +1,6 @@
 import stockfishUrl from 'stockfish/bin/stockfish-19-lite-single.js?url'
 import stockfishWasmUrl from 'stockfish/bin/stockfish-19-lite-single.wasm?url'
+import { DEFAULT_LEVEL, LEVELS, TEST_LEVEL } from './levels'
 
 export type EngineStatus = 'loading' | 'ready' | 'unavailable'
 
@@ -11,8 +12,6 @@ export type EngineOptions = {
   createWorker?: () => Worker
 }
 
-const NORMAL_DEPTH = 12
-const TEST_DEPTH = 6
 const START_TIMEOUT_MS = 30_000
 
 /** The stockfish script finds its .wasm file through the URL fragment. */
@@ -25,7 +24,7 @@ export class Engine {
   private readonly listeners = new Set<() => void>()
   private readonly lineHandlers = new Set<(line: string) => void>()
   private readonly rejectors = new Set<(error: Error) => void>()
-  private readonly depth: number
+  private level = DEFAULT_LEVEL
   private worker: Worker | null = null
   private ready: Promise<void> | null = null
   private queue: Promise<unknown> = Promise.resolve()
@@ -34,7 +33,6 @@ export class Engine {
 
   constructor(options: EngineOptions = {}) {
     this.options = options
-    this.depth = options.testMode ? TEST_DEPTH : NORMAL_DEPTH
   }
 
   getStatus = (): EngineStatus => this.status
@@ -51,6 +49,11 @@ export class Engine {
       throw error
     })
     return this.ready
+  }
+
+  /** Applies from the next search; one already running finishes as it was. */
+  setLevel(level: number) {
+    if (LEVELS[level]) this.level = level
   }
 
   /** Best move for `fen` in UCI notation (for example `e2e4`). */
@@ -152,9 +155,15 @@ export class Engine {
       (l) => (l === 'readyok' ? true : undefined),
       START_TIMEOUT_MS,
     )
+    const { skill, limit } = this.options.testMode
+      ? TEST_LEVEL
+      : LEVELS[this.level]
+    this.send(`setoption name Skill Level value ${skill}`)
     this.send(`position fen ${fen}`)
     return this.waitFor(
-      `go depth ${this.depth}`,
+      'depth' in limit
+        ? `go depth ${limit.depth}`
+        : `go movetime ${limit.movetime}`,
       (l) => {
         const match = /^bestmove (\S+)/.exec(l)
         if (!match) return undefined
