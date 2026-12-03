@@ -4,6 +4,9 @@ import { Chessboard } from 'react-chessboard'
 import { canSelect, checkedKingSquare, legalDestinations } from '../game/moves'
 import { BOARD_COLORS, type Theme } from '../theme/theme'
 
+/** Opaque enough to show on both light and dark squares in either theme. */
+const ARROW_COLOR = 'rgba(0, 100, 210, 0.85)'
+
 type BoardProps = {
   fen: string
   orientation?: 'white' | 'black'
@@ -12,6 +15,8 @@ type BoardProps = {
   lastMove?: { from: string; to: string } | null
   /** Returns true when the move was legal and has been applied. */
   onMove?: (from: string, to: string) => boolean
+  /** An arrow drawn from one square to another, for example a hint. */
+  arrow?: { from: string; to: string } | null
   /** When false nothing can be selected or dragged. */
   interactive?: boolean
   /** Laid over the board, for example the promotion picker. */
@@ -23,6 +28,7 @@ export function Board({
   orientation = 'white',
   theme,
   lastMove = null,
+  arrow = null,
   onMove,
   interactive = true,
   children,
@@ -64,6 +70,17 @@ export function Board({
           position: fen,
           boardOrientation: orientation,
           allowDragging: interactive,
+          arrows: arrow
+            ? [
+                {
+                  startSquare: arrow.from,
+                  endSquare: arrow.to,
+                  color: ARROW_COLOR,
+                },
+              ]
+            : [],
+          allowDrawingArrows: false,
+          clearArrowsOnPositionChange: false,
           onPieceDrop: ({ sourceSquare, targetSquare }) => {
             setSelected(null)
             return (

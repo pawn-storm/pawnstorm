@@ -113,6 +113,31 @@ describe('Engine', () => {
     expect(worker.commands).toContain('go depth 6')
   })
 
+  it('searches at the strongest level for a hint, whatever the level', async () => {
+    const worker = new FakeWorker()
+    const engine = new Engine({ createWorker: asWorker(worker) })
+    engine.setLevel(1)
+    await engine.getBestMove('a', true)
+    await engine.getBestMove('a')
+    expect(worker.commands.filter((c) => c.startsWith('go '))).toEqual([
+      'go depth 12',
+      'go movetime 100',
+    ])
+    expect(worker.commands).toContain('setoption name Skill Level value 20')
+  })
+
+  it('keeps the fixed test depth for a hint in test mode', async () => {
+    const worker = new FakeWorker()
+    const engine = new Engine({
+      testMode: true,
+      createWorker: asWorker(worker),
+    })
+    await engine.getBestMove('a', true)
+    expect(worker.commands.filter((c) => c.startsWith('go '))).toEqual([
+      'go depth 6',
+    ])
+  })
+
   it('rejects when there is no legal move', async () => {
     const worker = new FakeWorker()
     const engine = new Engine({ createWorker: asWorker(worker) })

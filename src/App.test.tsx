@@ -3,16 +3,21 @@ import userEvent from '@testing-library/user-event'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import packageJson from '../package.json'
 import App from './App'
-import { getBestMove } from './engine'
+import { getBestMove, getHintMove } from './engine'
 import { START_FEN } from './game/position'
 
 vi.mock('./engine', async (importOriginal) => ({
   ...(await importOriginal<typeof import('./engine')>()),
   getBestMove: vi.fn(() => new Promise<string>(() => undefined)),
+  getHintMove: vi.fn(() => new Promise<string>(() => undefined)),
 }))
 
 beforeEach(() => {
   vi.mocked(getBestMove).mockClear()
+  vi.mocked(getHintMove).mockReset()
+  vi.mocked(getHintMove).mockImplementation(
+    () => new Promise<string>(() => undefined),
+  )
 })
 
 describe('App', () => {
@@ -459,6 +464,18 @@ describe('New game and Take back', () => {
     expect(screen.getByTestId('square-a1')).toBeInTheDocument()
   })
 
+  it('New game clears a hint that is on show', async () => {
+    const user = userEvent.setup()
+    vi.mocked(getHintMove).mockResolvedValue('g1f3')
+    render(<App />)
+    await user.click(screen.getByTestId('hint-button'))
+    await waitFor(() =>
+      expect(screen.getByTestId('hint-text')).toHaveTextContent('Hint:'),
+    )
+    await user.click(screen.getByTestId('new-game-button'))
+    expect(screen.getByTestId('hint-text')).toBeEmptyDOMElement()
+  })
+
   it('removes the last move when the engine could not reply', async () => {
     const user = userEvent.setup()
     vi.mocked(getBestMove).mockRejectedValueOnce(new Error('down'))
@@ -468,5 +485,105 @@ describe('New game and Take back', () => {
     await user.click(take())
     expect(moveItems()).toHaveLength(0)
     expect(screen.queryByTestId('engine-message')).not.toBeInTheDocument()
+  })
+})
+
+describe('App hint', () => {
+  const user = () => userEvent.setup()
+  const square = (container: HTMLElement, name: string) =>
+    container.querySelector(`[data-square="${name}"]`)!
+  const arrows = (container: HTMLElement) =>
+    container.querySelectorAll('svg path[marker-end]')
+
+  it('shows the hint as text and an arrow, at full strength', async () => {
+    vi.mocked(getHintMove).mockResolvedValue('g1f3')
+    const { container } = render(<App />)
+    expect(screen.getByTestId('hint-button').tagName).toBe('BUTTON')
+    expect(screen.getByTestId('hint-text')).toHaveAttribute('role', 'status')
+    expect(screen.getByTestId('hint-text')).toBeEmptyDOMElement()
+    await user().click(screen.getByTestId('hint-button'))
+    await waitFor(() =>
+      expect(screen.getByTestId('hint-text')).toHaveTextContent(
+        'Hint: knight from g1 to f3',
+      ),
+    )
+    expect(getHintMove).toHaveBeenCalledWith(START_FEN)
+    expect(getBestMove).not.toHaveBeenCalled()
+    expect(arrows(container).length).toBeGreaterThan(0)
+  })
+
+  it('is busy and cannot be pressed again while the hint is worked out', async () => {
+    const u = user()
+    render(<App />)
+    const button = screen.getByTestId('hint-button')
+    await u.click(button)
+    expect(button).toHaveAttribute('aria-busy', 'true')
+    expect(button).toHaveTextContent('Thinking…')
+    await u.click(button)
+    expect(getHintMove).toHaveBeenCalledTimes(1)
+  })
+
+  it('clears on any move and drops a hint that arrives after the move', async () => {
+    const u = user()
+    let answer: (uci: string) => void = () => undefined
+    vi.mocked(getHintMove).mockImplementation(
+      () => new Promise<string>((resolve) => (answer = resolve)),
+    )
+    const { container } = render(<App />)
+    await u.click(screen.getByTestId('hint-button'))
+    await u.click(square(container, 'd2'))
+    await u.click(square(container, 'd4'))
+    answer('g1f3')
+    await new Promise((r) => setTimeout(r, 20))
+    expect(screen.getByTestId('hint-text')).toBeEmptyDOMElement()
+    expect(arrows(container)).toHaveLength(0)
+    expect(screen.getByTestId('hint-button')).toHaveAttribute(
+      'aria-busy',
+      'false',
+    )
+  })
+
+  it('clears when the player moves after a hint is shown', async () => {
+    const u = user()
+    vi.mocked(getHintMove).mockResolvedValue('g1f3')
+    const { container } = render(<App />)
+    await u.click(screen.getByTestId('hint-button'))
+    await waitFor(() =>
+      expect(screen.getByTestId('hint-text')).toHaveTextContent('Hint:'),
+    )
+    await u.click(square(container, 'g1'))
+    await u.click(square(container, 'f3'))
+    expect(screen.getByTestId('hint-text')).toBeEmptyDOMElement()
+    expect(arrows(container)).toHaveLength(0)
+  })
+
+  it('is disabled while the engine is replying', async () => {
+    vi.mocked(getBestMove).mockImplementation(
+      () => new Promise(() => undefined),
+    )
+    const u = user()
+    const { container } = render(<App />)
+    await u.click(square(container, 'e2'))
+    await u.click(square(container, 'e4'))
+    await waitFor(() =>
+      expect(screen.getByTestId('hint-button')).toBeDisabled(),
+    )
+  })
+
+  it('says no hint is available when the engine cannot answer', async () => {
+    vi.mocked(getHintMove).mockRejectedValue(new Error('No legal move'))
+    const { container } = render(<App />)
+    await user().click(screen.getByTestId('hint-button'))
+    await waitFor(() =>
+      expect(screen.getByTestId('hint-text')).toHaveTextContent(
+        'No hint available',
+      ),
+    )
+    expect(arrows(container)).toHaveLength(0)
+    expect(screen.getByTestId('hint-button')).toBeEnabled()
+    expect(screen.getByTestId('hint-button')).toHaveAttribute(
+      'aria-busy',
+      'false',
+    )
   })
 })
