@@ -7,7 +7,8 @@ import { PromotionPicker } from './components/PromotionPicker'
 import type { PromotionPiece } from './components/PromotionPicker'
 import { MoveList } from './components/MoveList'
 import { ResultDialog } from './components/ResultDialog'
-import { gameResult, resultText } from './game/result'
+import { ConfirmDialog } from './components/ConfirmDialog'
+import { gameResult, resultText, type GameResult } from './game/result'
 import { ThemeToggle } from './components/ThemeToggle'
 import { MuteToggle } from './components/MuteToggle'
 import { playSound } from './sound/sound'
@@ -65,13 +66,19 @@ export default function App({
   const shownMove = shown > 0 ? moves[shown - 1] : null
 
   // Repetition counts the whole game, so the result comes from the moves.
-  const result = gameResult(start.fen, moves)
+  const [resigned, setResigned] = useState(false)
+  const result: GameResult | null = resigned
+    ? { kind: 'resignation' }
+    : gameResult(start.fen, moves)
+  const [confirmingResign, setConfirmingResign] = useState(false)
   const [resultClosed, setResultClosed] = useState(false)
   const closeResult = useCallback(() => setResultClosed(true), [])
 
   const [thinking, setThinking] = useState(false)
   const [engineSilent, setEngineSilent] = useState(false)
   const thinkingRef = useRef(false)
+  // Counts resignations, so an engine reply that began earlier is recognised.
+  const resignationsRef = useRef(0)
   const mutedRef = useRef(muted)
   useEffect(() => {
     mutedRef.current = muted
@@ -131,21 +138,35 @@ export default function App({
     return true
   }
 
+  function resign() {
+    resignationsRef.current += 1
+    setConfirmingResign(false)
+    setPending(null)
+    setResigned(true)
+    thinkingRef.current = false
+    setThinking(false)
+  }
+
   async function replyWithEngine(position: string) {
+    const resignations = resignationsRef.current
     thinkingRef.current = true
     setThinking(true)
     setEngineSilent(false)
     try {
       const uci = await getBestMove(position)
+      // The player resigned while the engine was thinking: drop its reply.
+      if (resignations !== resignationsRef.current) return
       const reply = playUciMove(position, uci)
       if (reply === null) throw new Error('Engine sent an illegal move')
       setMoves((played) => [...played, reply])
       playSound(reply.capture ? 'capture' : 'move', mutedRef.current)
     } catch {
-      setEngineSilent(true)
+      if (resignations === resignationsRef.current) setEngineSilent(true)
     } finally {
-      thinkingRef.current = false
-      setThinking(false)
+      if (resignations === resignationsRef.current) {
+        thinkingRef.current = false
+        setThinking(false)
+      }
     }
   }
 
@@ -159,6 +180,15 @@ export default function App({
         <div className="header-actions">
           <ThemeToggle theme={theme} onToggle={toggleTheme} />
           <MuteToggle muted={muted} onToggle={toggleMuted} />
+          <button
+            type="button"
+            className="header-button"
+            data-testid="resign-button"
+            disabled={result !== null}
+            onClick={() => setConfirmingResign(true)}
+          >
+            Resign
+          </button>
           <label className="level-control">
             Engine level{' '}
             <select
@@ -232,6 +262,14 @@ export default function App({
           </p>
         )}
       </main>
+      {confirmingResign && result === null && (
+        <ConfirmDialog
+          title="Resign this game?"
+          confirmLabel="Resign"
+          onConfirm={resign}
+          onCancel={() => setConfirmingResign(false)}
+        />
+      )}
       {result && !resultClosed && (
         <ResultDialog text={resultText(result)} onClose={closeResult} />
       )}
