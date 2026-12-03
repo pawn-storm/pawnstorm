@@ -28,3 +28,6 @@ playwright-report/
 test-results/
 blob-report/
 coverage/
+
+# Claude Code settings the factory installs where agents start
+.claude/settings.local.json
