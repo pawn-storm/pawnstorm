@@ -344,6 +344,29 @@ describe('App resign', () => {
     expect(resign).toHaveFocus()
   })
 
+  it('keeps focus on the button the player tabbed to when the app re-renders', async () => {
+    const user = userEvent.setup()
+    let reply: (uci: string) => void = () => undefined
+    vi.mocked(getBestMove).mockReturnValueOnce(
+      new Promise<string>((resolve) => (reply = resolve)),
+    )
+    render(<App start={{ fen: AFTER_E4, rejected: false }} />)
+    await user.click(screen.getByTestId('resign-button'))
+    await user.tab()
+    const resign = within(screen.getByTestId('resign-dialog')).getByRole(
+      'button',
+      { name: 'Resign' },
+    )
+    expect(resign).toHaveFocus()
+    reply('e7e5')
+    await waitFor(() =>
+      expect(
+        screen.getByTestId('square-e5').querySelector('[data-piece="bP"]'),
+      ).not.toBeNull(),
+    )
+    expect(resign).toHaveFocus()
+  })
+
   it('ends the game on confirmation and disables the button', async () => {
     const user = userEvent.setup()
     const { container } = render(<App />)

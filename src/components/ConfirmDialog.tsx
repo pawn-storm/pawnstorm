@@ -19,12 +19,18 @@ export function ConfirmDialog({
 }: ConfirmDialogProps) {
   const dialog = useRef<HTMLDivElement>(null)
   const cancelButton = useRef<HTMLButtonElement>(null)
+  // Kept in a ref so a new callback from a re-render does not rerun the focus
+  // effect below and pull focus back to Cancel.
+  const onCancelRef = useRef(onCancel)
+  useEffect(() => {
+    onCancelRef.current = onCancel
+  }, [onCancel])
 
   useEffect(() => {
     const opener = document.activeElement as HTMLElement | null
     cancelButton.current?.focus()
     function onKeyDown(event: KeyboardEvent) {
-      if (event.key === 'Escape') onCancel()
+      if (event.key === 'Escape') onCancelRef.current()
     }
     document.addEventListener('keydown', onKeyDown)
     return () => {
@@ -32,7 +38,7 @@ export function ConfirmDialog({
       // A button that is disabled by now (the game ended) cannot take focus.
       opener?.focus()
     }
-  }, [onCancel])
+  }, [])
 
   function keepFocusInside(event: React.KeyboardEvent) {
     if (event.key !== 'Tab') return
