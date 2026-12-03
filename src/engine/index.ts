@@ -21,6 +21,11 @@ export function getBestMove(fen: string): Promise<string> {
   return getEngine().getBestMove(fen)
 }
 
+/** Cuts a running search short. */
+export function stopSearch() {
+  getEngine().stop()
+}
+
 /** Like getBestMove, but at full strength whatever level is chosen: for hints. */
 export function getHintMove(fen: string): Promise<string> {
   return getEngine().getBestMove(fen, true)

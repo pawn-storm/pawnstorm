@@ -60,3 +60,20 @@ export function stepTarget(
       return total
   }
 }
+
+/**
+ * How many moves remain after taking back the player's last move and the
+ * engine's reply. The player is White. When the engine could not reply, only
+ * the last move goes.
+ */
+export function movesAfterTakeBack(
+  moves: PlayedMove[],
+  startFen = START_FEN,
+  engineSilent = false,
+): number {
+  if (engineSilent) return Math.max(0, moves.length - 1)
+  for (let i = moves.length - 1; i >= 0; i--) {
+    if (positionAfter(moves, i, startFen).split(' ')[1] === 'w') return i
+  }
+  return moves.length
+}

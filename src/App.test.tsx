@@ -299,6 +299,219 @@ describe('engine thinking indicator', () => {
   })
 })
 
+describe('New game and Take back', () => {
+  const MATE_IN_ONE = '6k1/5ppp/8/8/8/8/8/R5K1 w - - 0 1'
+  const moveItems = () => document.querySelectorAll('.move')
+  const take = () => screen.getByTestId('take-back-button')
+
+  beforeEach(() => {
+    vi.mocked(getBestMove).mockReset()
+    vi.mocked(getBestMove).mockImplementation(
+      () => new Promise(() => undefined),
+    )
+  })
+
+  async function playE4(user: ReturnType<typeof userEvent.setup>) {
+    await user.click(screen.getByTestId('square-e2'))
+    await user.click(screen.getByTestId('square-e4'))
+  }
+
+  it('starts with Take back disabled', () => {
+    render(<App />)
+    expect(take()).toBeDisabled()
+    expect(screen.getByTestId('new-game-button')).toBeEnabled()
+  })
+
+  it('takes back the player move and the engine reply, then disables itself', async () => {
+    const user = userEvent.setup()
+    vi.mocked(getBestMove).mockResolvedValueOnce('e7e5')
+    render(<App />)
+    await playE4(user)
+    await waitFor(() => expect(moveItems()).toHaveLength(2))
+    expect(take()).toBeEnabled()
+    await user.click(take())
+    expect(moveItems()).toHaveLength(0)
+    await waitFor(() =>
+      expect(
+        document.querySelector('[data-square="e2"] [data-piece]'),
+      ).toHaveAttribute('data-piece', 'wP'),
+    )
+    expect(take()).toBeDisabled()
+    await playE4(user)
+    expect(take()).toBeEnabled()
+  })
+
+  it('takes back twice to the position two moves earlier', async () => {
+    const user = userEvent.setup()
+    vi.mocked(getBestMove)
+      .mockResolvedValueOnce('e7e5')
+      .mockResolvedValueOnce('b8c6')
+      .mockResolvedValueOnce('g8f6')
+    render(<App />)
+    await playE4(user)
+    await waitFor(() => expect(moveItems()).toHaveLength(2))
+    await user.click(screen.getByTestId('square-g1'))
+    await user.click(screen.getByTestId('square-f3'))
+    await waitFor(() => expect(moveItems()).toHaveLength(4))
+    await user.click(take())
+    expect(moveItems()).toHaveLength(2)
+    await user.click(take())
+    expect(moveItems()).toHaveLength(0)
+    expect(take()).toBeDisabled()
+  })
+
+  it('removes only the player move while the engine is thinking and drops its late reply', async () => {
+    const user = userEvent.setup()
+    let answer = (_uci: string) => {}
+    vi.mocked(getBestMove).mockImplementationOnce(
+      () => new Promise<string>((resolve) => (answer = resolve)),
+    )
+    render(<App />)
+    await playE4(user)
+    expect(screen.getByTestId('engine-thinking')).toBeInTheDocument()
+    await user.click(take())
+    expect(screen.queryByTestId('engine-thinking')).not.toBeInTheDocument()
+    answer('e7e5')
+    await new Promise((r) => setTimeout(r, 20))
+    expect(moveItems()).toHaveLength(0)
+    expect(document.documentElement.dataset.lastSound).toBe('move')
+    await playE4(user)
+    expect(moveItems()).toHaveLength(1)
+  })
+
+  it('New game while thinking leaves the start position and drops the late reply', async () => {
+    const user = userEvent.setup()
+    let answer = (_uci: string) => {}
+    vi.mocked(getBestMove).mockImplementationOnce(
+      () => new Promise<string>((resolve) => (answer = resolve)),
+    )
+    const { container } = render(<App />)
+    await playE4(user)
+    await user.click(screen.getByTestId('new-game-button'))
+    answer('e7e5')
+    await new Promise((r) => setTimeout(r, 20))
+    expect(moveItems()).toHaveLength(0)
+    expect(container.querySelectorAll('[data-piece]')).toHaveLength(32)
+    await waitFor(() =>
+      expect(
+        document.querySelector('[data-square="e2"] [data-piece]'),
+      ).toHaveAttribute('data-piece', 'wP'),
+    )
+    await playE4(user)
+    expect(moveItems()).toHaveLength(1)
+  })
+
+  it('New game leaves a linked position and a move-list review', async () => {
+    const user = userEvent.setup()
+    vi.mocked(getBestMove).mockResolvedValueOnce('e7e5')
+    render(
+      <App
+        start={{ fen: '4k3/4p3/8/8/8/8/4P3/4K3 w - - 0 1', rejected: true }}
+      />,
+    )
+    expect(screen.getByTestId('fen-message')).toBeVisible()
+    await user.click(screen.getByTestId('square-e2'))
+    await user.click(screen.getByTestId('square-e4'))
+    await waitFor(() => expect(moveItems()).toHaveLength(2))
+    await user.click(screen.getByTestId('first-move'))
+    await user.click(screen.getByTestId('new-game-button'))
+    expect(screen.queryByTestId('fen-message')).not.toBeInTheDocument()
+    expect(moveItems()).toHaveLength(0)
+    await waitFor(() =>
+      expect(
+        document.querySelector('[data-square="b1"] [data-piece]'),
+      ).toHaveAttribute('data-piece', 'wN'),
+    )
+  })
+
+  it('Take back from a move-list review acts on the live game', async () => {
+    const user = userEvent.setup()
+    vi.mocked(getBestMove).mockResolvedValueOnce('e7e5')
+    render(<App />)
+    await playE4(user)
+    await waitFor(() => expect(moveItems()).toHaveLength(2))
+    await user.click(screen.getByTestId('first-move'))
+    await user.click(take())
+    expect(moveItems()).toHaveLength(0)
+    await waitFor(() =>
+      expect(
+        document.querySelector('[data-square="e2"] [data-piece]'),
+      ).toHaveAttribute('data-piece', 'wP'),
+    )
+  })
+
+  it('the dialog offers New game, which clears the result', async () => {
+    const user = userEvent.setup()
+    render(<App start={{ fen: MATE_IN_ONE, rejected: false }} />)
+    await user.click(screen.getByTestId('square-a1'))
+    await user.click(screen.getByTestId('square-a8'))
+    await user.click(screen.getByTestId('result-new-game-button'))
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
+    expect(screen.queryByTestId('game-result')).not.toBeInTheDocument()
+    expect(moveItems()).toHaveLength(0)
+  })
+
+  it('takes back after the game has ended, from the dialog or after closing it', async () => {
+    const user = userEvent.setup()
+    render(<App start={{ fen: MATE_IN_ONE, rejected: false }} />)
+    await user.click(screen.getByTestId('square-a1'))
+    await user.click(screen.getByTestId('square-a8'))
+    await user.click(screen.getByTestId('result-take-back-button'))
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
+    expect(moveItems()).toHaveLength(0)
+    await user.click(screen.getByTestId('square-a1'))
+    await user.click(screen.getByTestId('square-a8'))
+    await user.click(screen.getByRole('button', { name: 'Close' }))
+    expect(take()).toBeEnabled()
+    await user.click(take())
+    expect(screen.queryByTestId('game-result')).not.toBeInTheDocument()
+    expect(moveItems()).toHaveLength(0)
+    await user.click(screen.getByTestId('square-a1'))
+    expect(screen.getByTestId('square-a1')).toBeInTheDocument()
+  })
+
+  it('New game clears a hint that is on show', async () => {
+    const user = userEvent.setup()
+    vi.mocked(getHintMove).mockResolvedValue('g1f3')
+    render(<App />)
+    await user.click(screen.getByTestId('hint-button'))
+    await waitFor(() =>
+      expect(screen.getByTestId('hint-text')).toHaveTextContent('Hint:'),
+    )
+    await user.click(screen.getByTestId('new-game-button'))
+    expect(screen.getByTestId('hint-text')).toBeEmptyDOMElement()
+  })
+
+  it('takes back after resigning and play continues', async () => {
+    const user = userEvent.setup()
+    vi.mocked(getBestMove).mockResolvedValueOnce('e7e5')
+    render(<App />)
+    await playE4(user)
+    await waitFor(() => expect(moveItems()).toHaveLength(2))
+    await user.click(screen.getByTestId('resign-button'))
+    await user.click(
+      within(screen.getByTestId('resign-dialog')).getByRole('button', {
+        name: 'Resign',
+      }),
+    )
+    await user.click(screen.getByTestId('result-take-back-button'))
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
+    expect(moveItems()).toHaveLength(0)
+    expect(screen.getByTestId('resign-button')).toBeEnabled()
+  })
+
+  it('removes the last move when the engine could not reply', async () => {
+    const user = userEvent.setup()
+    vi.mocked(getBestMove).mockRejectedValueOnce(new Error('down'))
+    render(<App />)
+    await playE4(user)
+    await screen.findByTestId('engine-message')
+    await user.click(take())
+    expect(moveItems()).toHaveLength(0)
+    expect(screen.queryByTestId('engine-message')).not.toBeInTheDocument()
+  })
+})
+
 describe('App resign', () => {
   const AFTER_E4 = 'rnbqkbnr/pppppppp/8/8/4P3/8/PPPP1PPP/RNBQKBNR b KQkq - 0 1'
 

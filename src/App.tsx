@@ -3,7 +3,7 @@ import { useCallback, useEffect, useRef, useState } from 'react'
 import { isPromotion, playMove, playUciMove, sideToMove } from './game/moves'
 import type { PlayedMove } from './game/moves'
 import { hintText } from './game/hint'
-import { positionAfter } from './game/history'
+import { movesAfterTakeBack, positionAfter } from './game/history'
 import { PromotionPicker } from './components/PromotionPicker'
 import type { PromotionPiece } from './components/PromotionPicker'
 import { MoveList } from './components/MoveList'
@@ -19,12 +19,17 @@ import {
   getBestMove,
   getHintMove,
   getEngine,
+  stopSearch,
   useEngineStatus,
   DEFAULT_LEVEL,
   LEVELS,
   LEVEL_NAMES,
 } from './engine'
-import { startPositionFromSearch, type StartPosition } from './game/position'
+import {
+  START_FEN,
+  startPositionFromSearch,
+  type StartPosition,
+} from './game/position'
 import { useTheme } from './theme/useTheme'
 
 const STATUS_TEXT = {
@@ -37,10 +42,12 @@ const STATUS_TEXT = {
 const linkedStart = startPositionFromSearch(window.location.search)
 
 export default function App({
-  start = linkedStart,
+  start: linkedPosition = linkedStart,
 }: {
   start?: StartPosition
 }) {
+  // New game leaves the linked position for the normal start.
+  const [start, setStart] = useState(linkedPosition)
   const engineStatus = useEngineStatus()
 
   // Effects run after the board has rendered, so the engine never delays it.
@@ -79,8 +86,9 @@ export default function App({
   const [thinking, setThinking] = useState(false)
   const [engineSilent, setEngineSilent] = useState(false)
   const thinkingRef = useRef(false)
-  // Counts resignations, so an engine reply that began earlier is recognised.
-  const resignationsRef = useRef(0)
+  // Counts the games and take-backs; an engine reply asked for an earlier
+  // count is stale and dropped.
+  const epochRef = useRef(0)
   const mutedRef = useRef(muted)
   useEffect(() => {
     mutedRef.current = muted
@@ -178,7 +186,7 @@ export default function App({
   }
 
   function resign() {
-    resignationsRef.current += 1
+    epochRef.current += 1
     setConfirmingResign(false)
     setPending(null)
     setResigned(true)
@@ -187,25 +195,59 @@ export default function App({
   }
 
   async function replyWithEngine(position: string) {
-    const resignations = resignationsRef.current
+    const epoch = epochRef.current
+    const stale = () => epoch !== epochRef.current
     thinkingRef.current = true
     setThinking(true)
     setEngineSilent(false)
     try {
       const uci = await getBestMove(position)
-      // The player resigned while the engine was thinking: drop its reply.
-      if (resignations !== resignationsRef.current) return
+      if (stale()) return
       const reply = playUciMove(position, uci)
       if (reply === null) throw new Error('Engine sent an illegal move')
       setMoves((played) => [...played, reply])
       playSound(reply.capture ? 'capture' : 'move', mutedRef.current)
     } catch {
-      if (resignations === resignationsRef.current) setEngineSilent(true)
+      if (!stale()) setEngineSilent(true)
     } finally {
-      if (resignations === resignationsRef.current) {
+      if (!stale()) {
         thinkingRef.current = false
         setThinking(false)
       }
+    }
+  }
+
+  // Both buttons end whatever the engine is working on and leave the review.
+  function discardEngineReply() {
+    epochRef.current += 1
+    thinkingRef.current = false
+    setThinking(false)
+    setViewing(null)
+    setPending(null)
+    setHint(null)
+    setHintPending(null)
+    setResigned(false)
+    setResultClosed(false)
+    stopSearch()
+  }
+
+  function newGame() {
+    discardEngineReply()
+    setStart({ fen: START_FEN, rejected: false })
+    setMoves([])
+    setEngineSilent(false)
+  }
+
+  const canTakeBack =
+    moves.length > movesAfterTakeBack(moves, start.fen, engineSilent)
+
+  function takeBack() {
+    if (!canTakeBack) return
+    discardEngineReply()
+    const keep = movesAfterTakeBack(moves, start.fen, engineSilent)
+    setMoves(moves.slice(0, keep))
+    if (sideToMove(positionAfter(moves, keep, start.fen)) === 'w') {
+      setEngineSilent(false)
     }
   }
 
@@ -219,6 +261,23 @@ export default function App({
         <div className="header-actions">
           <ThemeToggle theme={theme} onToggle={toggleTheme} />
           <MuteToggle muted={muted} onToggle={toggleMuted} />
+          <button
+            type="button"
+            className="header-button"
+            data-testid="new-game-button"
+            onClick={newGame}
+          >
+            New game
+          </button>
+          <button
+            type="button"
+            className="header-button"
+            data-testid="take-back-button"
+            disabled={!canTakeBack}
+            onClick={takeBack}
+          >
+            Take back
+          </button>
           <button
             type="button"
             className="header-button"
@@ -325,7 +384,13 @@ export default function App({
         />
       )}
       {result && !resultClosed && (
-        <ResultDialog text={resultText(result)} onClose={closeResult} />
+        <ResultDialog
+          text={resultText(result)}
+          onClose={closeResult}
+          onNewGame={newGame}
+          onTakeBack={takeBack}
+          canTakeBack={canTakeBack}
+        />
       )}
       {result && resultClosed && (
         <p className="game-result" data-testid="game-result">

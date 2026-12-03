@@ -467,3 +467,21 @@ body {
   justify-content: center;
   gap: 0.75rem;
 }
+
+.header-button:disabled {
+  opacity: 0.5;
+  cursor: default;
+}
+
+/* Seven header controls: tighter buttons keep them to fewer rows on a phone, so
+   the board keeps its size. */
+@media (max-width: 480px) {
+  .header-actions {
+    gap: 0.35rem;
+  }
+
+  .header-button {
+    padding: 0.25rem 0.5rem;
+    font-size: 0.9rem;
+  }
+}
