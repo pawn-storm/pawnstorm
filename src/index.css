@@ -70,7 +70,8 @@ body {
   display: flex;
   flex-wrap: wrap;
   justify-content: center;
-  gap: 0.5rem;
+  /* Four buttons and the level select wrap to three rows on a phone. */
+  gap: 0.25rem 0.5rem;
 }
 
 .header-button {
@@ -458,4 +459,11 @@ body {
   margin: 0;
   font-size: 1.5rem;
   text-align: center;
+}
+
+.dialog-actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 0.75rem;
 }

@@ -1,4 +1,10 @@
-import { cleanup, render, screen, waitFor } from '@testing-library/react'
+import {
+  cleanup,
+  render,
+  screen,
+  waitFor,
+  within,
+} from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import packageJson from '../package.json'
@@ -290,6 +296,146 @@ describe('engine thinking indicator', () => {
     expect(status).toHaveAttribute('role', 'status')
     expect(status).toBeEmptyDOMElement()
     expect(screen.queryByTestId('engine-thinking')).not.toBeInTheDocument()
+  })
+})
+
+describe('App resign', () => {
+  const AFTER_E4 = 'rnbqkbnr/pppppppp/8/8/4P3/8/PPPP1PPP/RNBQKBNR b KQkq - 0 1'
+
+  it('has an enabled Resign button while the game is on', () => {
+    render(<App />)
+    const button = screen.getByTestId('resign-button')
+    expect(button.tagName).toBe('BUTTON')
+    expect(button).toBeEnabled()
+    expect(screen.queryByTestId('resign-dialog')).not.toBeInTheDocument()
+  })
+
+  it('asks first, and Cancel or Escape change nothing', async () => {
+    const user = userEvent.setup()
+    render(<App />)
+    const button = screen.getByTestId('resign-button')
+    await user.click(button)
+    expect(
+      screen.getByRole('dialog', { name: 'Resign this game?' }),
+    ).toBeInTheDocument()
+    await user.click(screen.getByRole('button', { name: 'Cancel' }))
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
+    expect(button).toHaveFocus()
+    await user.click(button)
+    await user.keyboard('{Escape}')
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
+    expect(button).toHaveFocus()
+    expect(screen.queryByTestId('result-dialog')).not.toBeInTheDocument()
+    expect(button).toBeEnabled()
+  })
+
+  it('keeps Tab inside the dialog', async () => {
+    const user = userEvent.setup()
+    render(<App />)
+    await user.click(screen.getByTestId('resign-button'))
+    const resign = within(screen.getByTestId('resign-dialog')).getByRole(
+      'button',
+      {
+        name: 'Resign',
+      },
+    )
+    const cancel = screen.getByRole('button', { name: 'Cancel' })
+    expect(cancel).toHaveFocus()
+    await user.tab()
+    expect(resign).toHaveFocus()
+    await user.tab({ shift: true })
+    expect(cancel).toHaveFocus()
+    await user.tab({ shift: true })
+    expect(resign).toHaveFocus()
+  })
+
+  it('keeps focus on the button the player tabbed to when the app re-renders', async () => {
+    const user = userEvent.setup()
+    let reply: (uci: string) => void = () => undefined
+    vi.mocked(getBestMove).mockReturnValueOnce(
+      new Promise<string>((resolve) => (reply = resolve)),
+    )
+    render(<App start={{ fen: AFTER_E4, rejected: false }} />)
+    await user.click(screen.getByTestId('resign-button'))
+    await user.tab()
+    const resign = within(screen.getByTestId('resign-dialog')).getByRole(
+      'button',
+      { name: 'Resign' },
+    )
+    expect(resign).toHaveFocus()
+    reply('e7e5')
+    await waitFor(() =>
+      expect(
+        screen.getByTestId('square-e5').querySelector('[data-piece="bP"]'),
+      ).not.toBeNull(),
+    )
+    expect(resign).toHaveFocus()
+  })
+
+  it('ends the game on confirmation and disables the button', async () => {
+    const user = userEvent.setup()
+    const { container } = render(<App />)
+    await user.click(screen.getByTestId('resign-button'))
+    await user.click(
+      within(screen.getByTestId('resign-dialog')).getByRole('button', {
+        name: 'Resign',
+      }),
+    )
+    expect(screen.getByTestId('result-dialog-text')).toHaveTextContent(
+      'You resigned. The engine wins.',
+    )
+    expect(screen.queryByTestId('resign-dialog')).not.toBeInTheDocument()
+    expect(screen.getByTestId('resign-button')).toBeDisabled()
+    await user.click(screen.getByRole('button', { name: 'Close' }))
+    expect(screen.getByTestId('game-result')).toHaveTextContent(
+      'You resigned. The engine wins.',
+    )
+    await user.click(screen.getByTestId('square-e2'))
+    expect(container.querySelectorAll('[data-legal-move]')).toHaveLength(0)
+  })
+
+  it('shows no hint that arrives after resigning', async () => {
+    const user = userEvent.setup()
+    let answer: (uci: string) => void = () => undefined
+    vi.mocked(getHintMove).mockImplementation(
+      () => new Promise<string>((resolve) => (answer = resolve)),
+    )
+    render(<App />)
+    await user.click(screen.getByTestId('hint-button'))
+    await user.click(screen.getByTestId('resign-button'))
+    await user.click(
+      within(screen.getByTestId('resign-dialog')).getByRole('button', {
+        name: 'Resign',
+      }),
+    )
+    answer('g1f3')
+    await new Promise((r) => setTimeout(r, 20))
+    expect(screen.getByTestId('hint-text')).toBeEmptyDOMElement()
+  })
+
+  it('discards a reply the engine was still thinking about', async () => {
+    const user = userEvent.setup()
+    let reply: (uci: string) => void = () => undefined
+    vi.mocked(getBestMove).mockReturnValueOnce(
+      new Promise<string>((resolve) => (reply = resolve)),
+    )
+    render(<App start={{ fen: AFTER_E4, rejected: false }} />)
+    await user.click(screen.getByTestId('resign-button'))
+    await user.click(
+      within(screen.getByTestId('resign-dialog')).getByRole('button', {
+        name: 'Resign',
+      }),
+    )
+    expect(screen.getByTestId('result-dialog')).toBeInTheDocument()
+    reply('e7e5')
+    await new Promise((r) => setTimeout(r, 20))
+    expect(
+      screen.getByTestId('square-e7').querySelector('[data-piece="bP"]'),
+    ).not.toBeNull()
+    expect(
+      screen.getByTestId('square-e5').querySelector('[data-piece]'),
+    ).toBeNull()
+    expect(document.documentElement.dataset.lastSound).toBeUndefined()
   })
 })
 

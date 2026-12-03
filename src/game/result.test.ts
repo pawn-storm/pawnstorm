@@ -81,3 +81,11 @@ describe('gameResult', () => {
     })
   })
 })
+
+describe('resignation', () => {
+  it('tells the player they resigned and the engine wins', () => {
+    expect(resultText({ kind: 'resignation' })).toBe(
+      'You resigned. The engine wins.',
+    )
+  })
+})

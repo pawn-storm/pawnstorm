@@ -10,6 +10,7 @@ export type DrawReason =
 export type GameResult =
   | { kind: 'checkmate'; winner: 'w' | 'b' }
   | { kind: 'draw'; reason: DrawReason }
+  | { kind: 'resignation' }
 
 /**
  * The result of the game that began at `startFen` and went through `moves`,
@@ -40,6 +41,7 @@ export function gameResult(
 
 /** One line for the player, who is White. */
 export function resultText(result: GameResult): string {
+  if (result.kind === 'resignation') return 'You resigned. The engine wins.'
   if (result.kind === 'checkmate') {
     return result.winner === 'w'
       ? 'Checkmate. You win.'
