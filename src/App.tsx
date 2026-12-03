@@ -143,13 +143,35 @@ export default function App({
       )}
       <main className="app-main">
         <div className="play-area">
-          <Board
-            fen={positionAfter(moves, shown, start.fen)}
-            theme={theme}
-            lastMove={shownMove}
-            onMove={handleMove}
-            interactive={canMove}
-          />
+          <div className="board-column">
+            <Board
+              fen={positionAfter(moves, shown, start.fen)}
+              theme={theme}
+              lastMove={shownMove}
+              onMove={handleMove}
+              interactive={canMove}
+            />
+            {/* The status region stays mounted and keeps its height, so only
+                its content changes: no layout shift, one announcement. */}
+            <div
+              className="engine-thinking-slot"
+              role="status"
+              data-testid="engine-thinking-status"
+            >
+              {thinking && (
+                <>
+                  <span className="visually-hidden">Engine is thinking</span>
+                  <span
+                    className="engine-thinking"
+                    data-testid="engine-thinking"
+                    aria-hidden="true"
+                  >
+                    Thinking…
+                  </span>
+                </>
+              )}
+            </div>
+          </div>
           <MoveList
             moves={moves}
             startFen={start.fen}
