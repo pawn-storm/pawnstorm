@@ -1,0 +1,33 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <title>Reference board (chessground)</title>
+    <!-- chessground is lichess's board library (GPL-3.0); measure:feel compares Pawnstorm with it
+         under the same conditions. Sized like Pawnstorm's board at 1280x800. -->
+    <link rel="stylesheet" href="/assets/chessground.base.css" />
+    <link rel="stylesheet" href="/assets/chessground.brown.css" />
+    <link rel="stylesheet" href="/assets/chessground.cburnett.css" />
+    <style>
+      body {
+        margin: 0;
+        display: grid;
+        place-items: center;
+        height: 100vh;
+      }
+      #board {
+        width: 560px;
+        height: 560px;
+      }
+    </style>
+  </head>
+  <body>
+    <div id="board"></div>
+    <script type="module">
+      import { Chessground } from '/chessground/chessground.js'
+      Chessground(document.getElementById('board'), {
+        movable: { free: true, color: 'both' },
+      })
+    </script>
+  </body>
+</html>
