@@ -104,6 +104,7 @@ body {
   --moves-height: 9.5rem;
   --moves-width: 14rem;
   --gap: 1rem;
+  --thinking-height: 1.5rem;
   display: flex;
   flex-direction: column;
   align-items: center;
@@ -112,11 +113,43 @@ body {
   height: 100%;
 }
 
+.board-column {
+  flex: none;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+}
+
 /* Largest square that fits the space left under the header, up to 560px. */
 .board {
   flex: none;
-  width: min(100cqw, 100cqh - var(--moves-height) - var(--gap), 560px);
+  width: min(
+    100cqw,
+    100cqh - var(--moves-height) - var(--gap) - var(--thinking-height),
+    560px
+  );
   aspect-ratio: 1;
+}
+
+/* Always present, so the indicator appearing moves nothing. */
+.engine-thinking-slot {
+  flex: none;
+  height: var(--thinking-height);
+  line-height: var(--thinking-height);
+  max-width: 100%;
+  overflow: hidden;
+  white-space: nowrap;
+  font-size: 0.95rem;
+  color: var(--muted);
+}
+
+.visually-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
 }
 
 .moves {
@@ -198,6 +231,22 @@ body {
 
   .board {
     width: min(100cqw - var(--moves-width) - var(--gap), 100cqh, 560px);
+  }
+
+  /* No room to spare under a full-height board: the slot hangs in the gap
+     above the footer instead of taking height from the board. */
+  .board-column {
+    position: relative;
+  }
+
+  .engine-thinking-slot {
+    position: absolute;
+    top: 100%;
+    left: 0;
+    right: 0;
+    height: 1.25rem;
+    line-height: 1.25rem;
+    text-align: center;
   }
 
   .moves {
