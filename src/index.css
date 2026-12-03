@@ -268,6 +268,12 @@ body {
   .header-actions {
     margin-top: 0.25rem;
   }
+
+  /* Keep the main-to-footer gap at 1.25rem, the height of the thinking slot
+     that hangs in it on wide layouts. */
+  .app-main {
+    margin-bottom: 0.75rem;
+  }
 }
 
 .app-footer {

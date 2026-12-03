@@ -180,3 +180,15 @@ for (const theme of ['light', 'dark'] as const) {
     })
   }
 }
+
+test('does not cover the footer on a short, wide screen', async ({ page }) => {
+  const release = await slowEngine(page)
+  await page.setViewportSize({ width: 844, height: 390 })
+  await page.goto('./?engine=test')
+  await tap(page, 'e2', 'e4')
+  await expect(page.getByTestId('engine-thinking')).toBeVisible()
+  const thinking = await boxOf(page, 'engine-thinking')
+  const footer = await page.locator('.app-footer').boundingBox()
+  expect(thinking.y + thinking.height).toBeLessThanOrEqual(footer!.y)
+  release()
+})
