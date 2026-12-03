@@ -1,11 +1,18 @@
-// npm run measure:load -- <url> [--cpu N]
-// Prints JSON: a Lighthouse performance summary for mobile and desktop, and how long the real
-// engine takes to report ready after navigation (under the same CPU throttling as measure:feel).
+// npm run measure:load -- <url> [--cpu N] [--runs N]
+// Prints JSON medians over `runs`: a Lighthouse performance summary for mobile and desktop, and
+// how long the real engine takes to report ready after navigation (under the same CPU throttling
+// as measure:feel). Fails when Lighthouse cannot measure, rather than reporting zeros.
 import { createServer } from 'node:net'
 import lighthouse from 'lighthouse'
 import desktopConfig from 'lighthouse/core/config/desktop-config.js'
 import { launch, VIEWPORT } from './browser.mjs'
-import { parseArgs, SITES } from './lib.mjs'
+import {
+  lighthouseSummary,
+  median,
+  medianOf,
+  parseArgs,
+  SITES,
+} from './lib.mjs'
 
 function freePort() {
   return new Promise((resolve) => {
@@ -14,21 +21,6 @@ function freePort() {
       server.close(() => resolve(port))
     })
   })
-}
-
-function summary(lhr) {
-  const audit = (id) => lhr.audits[id]?.numericValue ?? null
-  const requests = lhr.audits['network-requests']?.details?.items ?? []
-  const scriptBytes = requests
-    .filter((r) => r.resourceType === 'Script')
-    .reduce((sum, r) => sum + (r.transferSize ?? 0), 0)
-  return {
-    score: Math.round((lhr.categories.performance.score ?? 0) * 100),
-    lcpMs: Math.round(audit('largest-contentful-paint')),
-    tbtMs: Math.round(audit('total-blocking-time')),
-    cls: Number((audit('cumulative-layout-shift') ?? 0).toFixed(3)),
-    jsKb: Math.round(scriptBytes / 1024),
-  }
 }
 
 async function engineReadyMs(browser, url, cpu) {
@@ -61,18 +53,32 @@ async function main() {
       logLevel: 'error',
       onlyCategories: ['performance'],
     }
-    const mobile = await lighthouse(options.url, flags)
-    const desktop = await lighthouse(options.url, flags, desktopConfig)
+    const mobile = []
+    const desktop = []
+    const engine = []
+    for (let run = 0; run < options.runs; run++) {
+      mobile.push(
+        lighthouseSummary((await lighthouse(options.url, flags)).lhr, 'mobile'),
+      )
+      desktop.push(
+        lighthouseSummary(
+          (await lighthouse(options.url, flags, desktopConfig)).lhr,
+          'desktop',
+        ),
+      )
+      engine.push(await engineReadyMs(browser, options.url, options.cpu))
+    }
     const result = {
       site: options.site,
       url: options.url,
       conditions: {
         lighthouse: 'default mobile and desktop presets',
         engineCpu: options.cpu,
+        runs: options.runs,
       },
-      mobile: summary(mobile.lhr),
-      desktop: summary(desktop.lhr),
-      engineReadyMs: await engineReadyMs(browser, options.url, options.cpu),
+      mobile: medianOf(mobile),
+      desktop: medianOf(desktop),
+      engineReadyMs: Math.round(median(engine)),
     }
     console.log(JSON.stringify(result, null, 2))
   } finally {

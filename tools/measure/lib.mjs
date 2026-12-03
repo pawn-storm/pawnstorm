@@ -76,3 +76,58 @@ export function parseArgs(argv) {
     )
   return options
 }
+
+/**
+ * Frames in which some piece sat more than a quarter square from every square centre, given each
+ * frame's largest such offset in squares. A sliding piece crosses between squares; 0 means the
+ * move jumped without animating, which a short animation time alone cannot tell apart.
+ */
+export function transitFrames(offsets) {
+  return offsets.filter((offset) => offset > 0.25).length
+}
+
+/**
+ * Lighthouse performance numbers for one run. Throws when Lighthouse could not measure, and
+ * reports a missing audit as null: a failed measurement must never read as a perfect zero.
+ */
+export function lighthouseSummary(lhr, preset) {
+  if (lhr.runtimeError)
+    throw new Error(
+      `Lighthouse ${preset}: ${lhr.runtimeError.code} ${lhr.runtimeError.message}`,
+    )
+  const score = lhr.categories?.performance?.score
+  if (score == null)
+    throw new Error(
+      `Lighthouse ${preset}: no performance score for ${lhr.requestedUrl}`,
+    )
+  const value = (id) => lhr.audits[id]?.numericValue ?? null
+  const round = (v) => (v === null ? null : Math.round(v))
+  const requests = lhr.audits['network-requests']?.details?.items
+  const cls = value('cumulative-layout-shift')
+  return {
+    score: Math.round(score * 100),
+    lcpMs: round(value('largest-contentful-paint')),
+    tbtMs: round(value('total-blocking-time')),
+    cls: cls === null ? null : Number(cls.toFixed(3)),
+    jsKb: requests
+      ? Math.round(
+          requests
+            .filter((r) => r.resourceType === 'Script')
+            .reduce((sum, r) => sum + (r.transferSize ?? 0), 0) / 1024,
+        )
+      : null,
+  }
+}
+
+/** The median of each field over `records`, ignoring nulls; null when a field has no value. */
+export function medianOf(records) {
+  const keys = [...new Set(records.flatMap((r) => Object.keys(r)))]
+  return Object.fromEntries(
+    keys.map((key) => {
+      const values = records
+        .map((r) => r[key])
+        .filter((v) => v !== null && v !== undefined)
+      return [key, values.length ? median(values) : null]
+    }),
+  )
+}
