@@ -4,6 +4,7 @@ import { START_FEN } from './position'
 import {
   canSelect,
   checkedKingSquare,
+  isPromotion,
   legalDestinations,
   playMove,
   playUciMove,
@@ -165,5 +166,34 @@ describe('playMove', () => {
 
   it('returns null for an illegal move', () => {
     expect(playMove(START_FEN, 'e2', 'e5')).toBeNull()
+  })
+})
+
+describe('promotion', () => {
+  const E7 = 'k7/4P3/8/8/8/8/8/4K3 w - - 0 1'
+  const CAPTURE = 'k2r4/4P3/8/8/8/8/8/4K3 w - - 0 1'
+
+  it('refuses a promotion without a piece and plays it with one', () => {
+    expect(playMove(E7, 'e7', 'e8')).toBeNull()
+    const move = playMove(E7, 'e7', 'e8', 'n')
+    expect(move?.san).toBe('e8=N')
+    expect(move?.fen.startsWith('k3N3/')).toBe(true)
+  })
+
+  it('knows which moves need a piece', () => {
+    expect(isPromotion(E7, 'e7', 'e8')).toBe(true)
+    expect(isPromotion(E7, 'e1', 'e2')).toBe(false)
+    expect(isPromotion(START_FEN, 'e2', 'e4')).toBe(false)
+    expect(isPromotion(CAPTURE, 'e7', 'd8')).toBe(true)
+  })
+
+  it('plays a promotion that captures', () => {
+    const move = playMove(CAPTURE, 'e7', 'd8', 'r')
+    expect(move?.capture).toBe(true)
+    expect(move?.san).toBe('exd8=R+')
+  })
+
+  it('plays the engine promotion it is given', () => {
+    expect(playUciMove(E7, 'e7e8b')?.fen.startsWith('k3B3/')).toBe(true)
   })
 })

@@ -3,7 +3,7 @@ import type { Square } from 'chess.js'
 
 /**
  * Plays from -> to on the position and returns the new FEN, or null when the
- * move is illegal. Promotion moves are refused until the promotion story.
+ * move is illegal. Promotion moves are refused: use playMove with a piece.
  */
 export function tryMove(fen: string, from: string, to: string): string | null {
   return playMove(fen, from, to)?.fen ?? null
@@ -89,4 +89,12 @@ export function checkedKingSquare(fen: string): string | null {
     .flat()
     .find((p) => p?.type === 'k' && p.color === game.turn())
   return king?.square ?? null
+}
+
+/** True when from -> to is a pawn reaching the last rank, so a piece must be chosen. */
+export function isPromotion(fen: string, from: string, to: string): boolean {
+  const game = new Chess(fen)
+  return game
+    .moves({ square: from as Square, verbose: true })
+    .some((move) => move.to === to && move.promotion !== undefined)
 }

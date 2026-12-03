@@ -1,4 +1,5 @@
 import { useMemo, useState } from 'react'
+import type { ReactNode } from 'react'
 import { Chessboard } from 'react-chessboard'
 import { canSelect, checkedKingSquare, legalDestinations } from '../game/moves'
 import { BOARD_COLORS, type Theme } from '../theme/theme'
@@ -13,6 +14,8 @@ type BoardProps = {
   onMove?: (from: string, to: string) => boolean
   /** When false nothing can be selected or dragged. */
   interactive?: boolean
+  /** Laid over the board, for example the promotion picker. */
+  children?: ReactNode
 }
 
 export function Board({
@@ -22,6 +25,7 @@ export function Board({
   lastMove = null,
   onMove,
   interactive = true,
+  children,
 }: BoardProps) {
   const colors = BOARD_COLORS[theme]
   const [selected, setSelected] = useState<string | null>(null)
@@ -97,6 +101,7 @@ export function Board({
           darkSquareNotationStyle: { color: colors.onDarkSquare },
         }}
       />
+      {children}
     </div>
   )
 }
