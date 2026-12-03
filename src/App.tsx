@@ -1,9 +1,11 @@
 import { Board } from './components/Board'
-import { useEffect, useRef, useState } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
 import { playMove, playUciMove, sideToMove } from './game/moves'
 import type { PlayedMove } from './game/moves'
 import { positionAfter } from './game/history'
 import { MoveList } from './components/MoveList'
+import { ResultDialog } from './components/ResultDialog'
+import { gameResult, resultText } from './game/result'
 import { ThemeToggle } from './components/ThemeToggle'
 import { MuteToggle } from './components/MuteToggle'
 import { playSound } from './sound/sound'
@@ -60,6 +62,11 @@ export default function App({
   const shown = viewing ?? moves.length
   const shownMove = shown > 0 ? moves[shown - 1] : null
 
+  // Repetition counts the whole game, so the result comes from the moves.
+  const result = gameResult(start.fen, moves)
+  const [resultClosed, setResultClosed] = useState(false)
+  const closeResult = useCallback(() => setResultClosed(true), [])
+
   const [thinking, setThinking] = useState(false)
   const [engineSilent, setEngineSilent] = useState(false)
   const thinkingRef = useRef(false)
@@ -71,11 +78,18 @@ export default function App({
   // The player is White and the engine answers as Black. When the engine
   // cannot reply, the player moves Black's pieces too so the game is not stuck.
   const canMove =
-    viewing === null && !thinking && (sideToMove(fen) === 'w' || engineSilent)
+    result === null &&
+    viewing === null &&
+    !thinking &&
+    (sideToMove(fen) === 'w' || engineSilent)
 
   // A link may start with Black to move; the engine then plays first.
   useEffect(() => {
-    if (sideToMove(start.fen) === 'b' && !thinkingRef.current) {
+    if (
+      sideToMove(start.fen) === 'b' &&
+      !thinkingRef.current &&
+      gameResult(start.fen, []) === null
+    ) {
       void replyWithEngine(start.fen)
     }
     // Only on load.
@@ -84,11 +98,16 @@ export default function App({
 
   function handleMove(from: string, to: string) {
     if (thinkingRef.current || !canMove) return false
-    const result = playMove(fen, from, to)
-    if (result === null) return false
-    setMoves((played) => [...played, result])
-    playSound(result.capture ? 'capture' : 'move', muted)
-    if (sideToMove(result.fen) === 'b') void replyWithEngine(result.fen)
+    const move = playMove(fen, from, to)
+    if (move === null) return false
+    setMoves((played) => [...played, move])
+    playSound(move.capture ? 'capture' : 'move', muted)
+    if (
+      sideToMove(move.fen) === 'b' &&
+      gameResult(start.fen, [...moves, move]) === null
+    ) {
+      void replyWithEngine(move.fen)
+    }
     return true
   }
 
@@ -157,12 +176,20 @@ export default function App({
             onShow={(count) => setViewing(count >= moves.length ? null : count)}
           />
         </div>
-        {engineSilent && (
+        {engineSilent && result === null && (
           <p role="alert" data-testid="engine-message">
             The engine cannot reply.
           </p>
         )}
       </main>
+      {result && !resultClosed && (
+        <ResultDialog text={resultText(result)} onClose={closeResult} />
+      )}
+      {result && resultClosed && (
+        <p className="game-result" data-testid="game-result">
+          {resultText(result)}
+        </p>
+      )}
       <footer className="app-footer">
         <a href="https://github.com/pawn-storm/pawnstorm">Source on GitHub</a> ·
         GPL-3.0 ·{' '}

@@ -137,3 +137,44 @@ describe('App start position from the link', () => {
     expect(getBestMove).not.toHaveBeenCalled()
   })
 })
+
+describe('App game result', () => {
+  const STALEMATE = '7k/5Q2/6K1/8/8/8/8/8 b - - 0 1'
+  const MATE_IN_ONE = '6k1/5ppp/8/8/8/8/8/R5K1 w - - 0 1'
+
+  it('shows the result at once for a finished position and never asks the engine', () => {
+    render(<App start={{ fen: STALEMATE, rejected: false }} />)
+    expect(screen.getByRole('dialog')).toHaveAccessibleName(
+      'Draw by stalemate.',
+    )
+    expect(getBestMove).not.toHaveBeenCalled()
+    expect(screen.queryByTestId('engine-message')).not.toBeInTheDocument()
+  })
+
+  it('closes the dialog with Close or Escape and keeps a result line', async () => {
+    const user = userEvent.setup()
+    render(<App start={{ fen: STALEMATE, rejected: false }} />)
+    expect(screen.queryByTestId('game-result')).not.toBeInTheDocument()
+    await user.click(screen.getByRole('button', { name: 'Close' }))
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
+    expect(screen.getByTestId('game-result')).toHaveTextContent(
+      'Draw by stalemate.',
+    )
+    cleanup()
+    render(<App start={{ fen: STALEMATE, rejected: false }} />)
+    await user.keyboard('{Escape}')
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
+  })
+
+  it('ends the game on mate without asking the engine', async () => {
+    const user = userEvent.setup()
+    render(<App start={{ fen: MATE_IN_ONE, rejected: false }} />)
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
+    await user.click(screen.getByTestId('square-a1'))
+    await user.click(screen.getByTestId('square-a8'))
+    expect(screen.getByRole('dialog')).toHaveAccessibleName(
+      'Checkmate. You win.',
+    )
+    expect(getBestMove).not.toHaveBeenCalled()
+  })
+})
