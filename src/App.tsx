@@ -2,6 +2,7 @@ import { Board } from './components/Board'
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { isPromotion, playMove, playUciMove, sideToMove } from './game/moves'
 import type { PlayedMove } from './game/moves'
+import { hintText } from './game/hint'
 import { positionAfter } from './game/history'
 import { PromotionPicker } from './components/PromotionPicker'
 import type { PromotionPiece } from './components/PromotionPicker'
@@ -15,6 +16,7 @@ import { useMuted } from './sound/useMuted'
 import {
   exposeEngineTestHook,
   getBestMove,
+  getHintMove,
   getEngine,
   useEngineStatus,
   DEFAULT_LEVEL,
@@ -98,6 +100,42 @@ export default function App({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [])
 
+  // A hint belongs to the position it was asked for; it shows only while that
+  // position is on the board. `uci` is null when the engine had no move.
+  const [hint, setHint] = useState<{ fen: string; uci: string | null } | null>(
+    null,
+  )
+  const [hintPending, setHintPending] = useState<string | null>(null)
+  const fenRef = useRef(fen)
+  useEffect(() => {
+    fenRef.current = fen
+  }, [fen])
+  const hintHere = hint?.fen === fen && viewing === null ? hint : null
+  const hintMessage = hintHere
+    ? ((hintHere.uci && hintText(fen, hintHere.uci)) ?? 'No hint available')
+    : ''
+  const hintArrow =
+    hintHere?.uci && hintText(fen, hintHere.uci)
+      ? { from: hintHere.uci.slice(0, 2), to: hintHere.uci.slice(2, 4) }
+      : null
+  const hintBusy = hintPending === fen
+
+  async function askForHint() {
+    if (!canMove || hintBusy) return
+    const asked = fen
+    setHint(null)
+    setHintPending(asked)
+    let uci: string | null = null
+    try {
+      uci = await getHintMove(asked)
+    } catch {
+      // No hint available.
+    }
+    setHintPending((pending) => (pending === asked ? null : pending))
+    // The player may have moved meanwhile: the answer is then dropped.
+    if (fenRef.current === asked) setHint({ fen: asked, uci })
+  }
+
   // A pawn move to the last rank waits here until a piece is chosen.
   const [pending, setPending] = useState<{ from: string; to: string } | null>(
     null,
@@ -159,6 +197,17 @@ export default function App({
         <div className="header-actions">
           <ThemeToggle theme={theme} onToggle={toggleTheme} />
           <MuteToggle muted={muted} onToggle={toggleMuted} />
+          <button
+            type="button"
+            className="header-button hint-button"
+            data-testid="hint-button"
+            disabled={!canMove}
+            aria-disabled={!canMove || hintBusy}
+            aria-busy={hintBusy}
+            onClick={() => void askForHint()}
+          >
+            {hintBusy ? 'Thinking…' : 'Hint'}
+          </button>
           <label className="level-control">
             Engine level{' '}
             <select
@@ -187,6 +236,7 @@ export default function App({
               fen={positionAfter(moves, shown, start.fen)}
               theme={theme}
               lastMove={shownMove}
+              arrow={hintArrow}
               onMove={handleMove}
               interactive={canMove}
             >
@@ -217,6 +267,9 @@ export default function App({
                   </span>
                 </>
               )}
+            </div>
+            <div className="hint-slot" role="status" data-testid="hint-text">
+              {hintMessage}
             </div>
           </div>
           <MoveList

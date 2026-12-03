@@ -1,6 +1,6 @@
 import stockfishUrl from 'stockfish/bin/stockfish-19-lite-single.js?url'
 import stockfishWasmUrl from 'stockfish/bin/stockfish-19-lite-single.wasm?url'
-import { DEFAULT_LEVEL, LEVELS, TEST_LEVEL } from './levels'
+import { DEFAULT_LEVEL, LEVELS, MAX_LEVEL, TEST_LEVEL } from './levels'
 
 export type EngineStatus = 'loading' | 'ready' | 'unavailable'
 
@@ -56,11 +56,14 @@ export class Engine {
     if (LEVELS[level]) this.level = level
   }
 
-  /** Best move for `fen` in UCI notation (for example `e2e4`). */
-  getBestMove(fen: string): Promise<string> {
+  /**
+   * Best move for `fen` in UCI notation (for example `e2e4`). With
+   * `fullStrength` the chosen level is ignored and the strongest is used.
+   */
+  getBestMove(fen: string, fullStrength = false): Promise<string> {
     const search = this.queue.then(async () => {
       await this.start()
-      return this.search(fen)
+      return this.search(fen, fullStrength)
     })
     this.queue = search.catch(() => undefined)
     return search
@@ -146,7 +149,7 @@ export class Engine {
     this.setStatus('ready')
   }
 
-  private async search(fen: string): Promise<string> {
+  private async search(fen: string, fullStrength: boolean): Promise<string> {
     // A fresh game before every search keeps answers repeatable.
     this.send('ucinewgame')
     this.send('isready')
@@ -157,7 +160,7 @@ export class Engine {
     )
     const { skill, limit } = this.options.testMode
       ? TEST_LEVEL
-      : LEVELS[this.level]
+      : LEVELS[fullStrength ? MAX_LEVEL : this.level]
     this.send(`setoption name Skill Level value ${skill}`)
     this.send(`position fen ${fen}`)
     return this.waitFor(
