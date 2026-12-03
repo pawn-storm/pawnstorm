@@ -66,6 +66,11 @@ export class Engine {
     return search
   }
 
+  /** Ends a running search early; its answer is still delivered, so callers drop it. */
+  stop() {
+    this.send('stop')
+  }
+
   private setStatus(status: EngineStatus) {
     this.status = status
     this.listeners.forEach((listener) => listener())

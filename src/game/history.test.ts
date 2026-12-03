@@ -1,5 +1,10 @@
 import { describe, expect, it } from 'vitest'
-import { moveRows, positionAfter, stepTarget } from './history'
+import {
+  moveRows,
+  movesAfterTakeBack,
+  positionAfter,
+  stepTarget,
+} from './history'
 import { playMove, playUciMove } from './moves'
 import type { PlayedMove } from './moves'
 import { START_FEN } from './position'
@@ -115,5 +120,37 @@ describe('stepTarget', () => {
     expect(stepTarget('previous', 0, 0)).toBe(0)
     expect(stepTarget('next', 0, 0)).toBe(0)
     expect(stepTarget('latest', 0, 0)).toBe(0)
+  })
+})
+
+describe('movesAfterTakeBack', () => {
+  it('removes the player move and the engine reply', () => {
+    const moves = game('e2e4', 'e7e5', 'g1f3', 'b8c6')
+    expect(movesAfterTakeBack(moves)).toBe(2)
+  })
+
+  it('removes only the player move when the engine has not replied', () => {
+    expect(movesAfterTakeBack(game('e2e4', 'e7e5', 'g1f3'))).toBe(2)
+  })
+
+  it('removes only the last move when the engine could not reply', () => {
+    expect(movesAfterTakeBack(game('e2e4', 'e7e5'), START_FEN, true)).toBe(1)
+  })
+
+  it('leaves nothing to take back at the start', () => {
+    expect(movesAfterTakeBack([])).toBe(0)
+  })
+
+  it('keeps an engine first move from a Black-to-move start', () => {
+    const fen = 'rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR b KQkq - 0 1'
+    const first = playUciMove(fen, 'e7e5')!
+    const second = playUciMove(first.fen, 'g1f3')!
+    expect(movesAfterTakeBack([first], fen)).toBe(1)
+    expect(movesAfterTakeBack([first, second], fen)).toBe(1)
+  })
+
+  it('takes back a mating reply together with the move before it', () => {
+    const moves = game('f2f3', 'e7e5', 'g2g4', 'd8h4')
+    expect(movesAfterTakeBack(moves)).toBe(2)
   })
 })

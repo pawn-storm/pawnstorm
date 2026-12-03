@@ -21,6 +21,11 @@ export function getBestMove(fen: string): Promise<string> {
   return getEngine().getBestMove(fen)
 }
 
+/** Cuts a running search short. */
+export function stopSearch() {
+  getEngine().stop()
+}
+
 export function useEngineStatus(): EngineStatus {
   const current = getEngine()
   return useSyncExternalStore(current.subscribe, current.getStatus)
