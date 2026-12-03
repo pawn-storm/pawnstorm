@@ -14,7 +14,10 @@
     "e2e": "playwright test",
     "format": "prettier --write .",
     "format:check": "prettier --check .",
-    "measure:feel": "node tools/measure/feel.mjs"
+    "measure:feel": "node tools/measure/feel.mjs",
+    "measure:load": "node tools/measure/load.mjs",
+    "measure:shots": "node tools/measure/shots.mjs",
+    "measure:a11y": "node tools/measure/a11y.mjs"
   },
   "dependencies": {
     "chess.js": "^1.4.0",
@@ -24,6 +27,7 @@
     "stockfish": "^19.0.1"
   },
   "devDependencies": {
+    "@axe-core/playwright": "4.14.0",
     "@lichess-org/chessground": "10.5.0",
     "@playwright/test": "^1.65.1",
     "@testing-library/jest-dom": "^8.0.0",
@@ -34,6 +38,7 @@
     "@types/react-dom": "^19.3.0",
     "@vitejs/plugin-react": "^6.3.0",
     "jsdom": "^31.0.1",
+    "lighthouse": "13.6.0",
     "oxlint": "^1.94.0",
     "prettier": "^3.10.1",
     "typescript": "~7.0.2",
