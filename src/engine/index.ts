@@ -1,6 +1,7 @@
 import { useSyncExternalStore } from 'react'
 import { Engine, type EngineStatus } from './engine'
 
+export * from './levels'
 export { Engine, type EngineStatus, type EngineOptions } from './engine'
 
 let engine: Engine | null = null

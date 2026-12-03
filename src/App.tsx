@@ -13,6 +13,9 @@ import {
   getBestMove,
   getEngine,
   useEngineStatus,
+  DEFAULT_LEVEL,
+  LEVELS,
+  LEVEL_NAMES,
 } from './engine'
 import { startPositionFromSearch, type StartPosition } from './game/position'
 import { useTheme } from './theme/useTheme'
@@ -40,6 +43,12 @@ export default function App({
       .start()
       .catch(() => undefined)
   }, [])
+
+  const [level, setLevel] = useState(DEFAULT_LEVEL)
+  function chooseLevel(next: number) {
+    setLevel(next)
+    getEngine().setLevel(next)
+  }
 
   const [theme, toggleTheme] = useTheme()
   const [muted, toggleMuted] = useMuted()
@@ -111,6 +120,20 @@ export default function App({
         <div className="header-actions">
           <ThemeToggle theme={theme} onToggle={toggleTheme} />
           <MuteToggle muted={muted} onToggle={toggleMuted} />
+          <label className="level-control">
+            Engine level{' '}
+            <select
+              data-testid="engine-level"
+              value={level}
+              onChange={(event) => chooseLevel(Number(event.target.value))}
+            >
+              {Object.keys(LEVELS).map((n) => (
+                <option key={n} value={n}>
+                  {LEVEL_NAMES[Number(n)]}
+                </option>
+              ))}
+            </select>
+          </label>
         </div>
       </header>
       {start.rejected && (
@@ -144,6 +167,7 @@ export default function App({
         <a href="https://github.com/pawn-storm/pawnstorm">Source on GitHub</a> ·
         GPL-3.0 ·{' '}
         <span data-testid="engine-status">{STATUS_TEXT[engineStatus]}</span> ·{' '}
+        <span data-testid="engine-level-label">level {level}</span> ·{' '}
         <span data-testid="app-version">v{__APP_VERSION__}</span>
       </footer>
     </div>
