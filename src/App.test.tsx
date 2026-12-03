@@ -1,4 +1,4 @@
-import { cleanup, render, screen } from '@testing-library/react'
+import { cleanup, render, screen, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import packageJson from '../package.json'
@@ -135,5 +135,104 @@ describe('App start position from the link', () => {
   it('does not ask the engine when White is to move', () => {
     render(<App />)
     expect(getBestMove).not.toHaveBeenCalled()
+  })
+})
+
+describe('promotion', () => {
+  const start = { fen: 'k7/4P3/8/8/8/8/8/4K3 w - - 0 1', rejected: false }
+  const square = (container: HTMLElement, name: string) =>
+    container.querySelector(`[data-square="${name}"]`)!
+
+  beforeEach(() => {
+    vi.mocked(getBestMove).mockResolvedValue('a8b8')
+  })
+
+  it('asks for a piece and plays nothing until one is chosen', async () => {
+    const user = userEvent.setup()
+    const { container } = render(<App start={start} />)
+    await user.click(square(container, 'e7'))
+    await user.click(square(container, 'e8'))
+    const dialog = screen.getByRole('dialog')
+    expect(dialog).toHaveAccessibleName()
+    expect(screen.getByTestId('promotion-picker')).toBe(dialog)
+    for (const name of ['queen', 'rook', 'bishop', 'knight']) {
+      expect(
+        screen.getByRole('button', { name: `Promote to ${name}` }),
+      ).toBeInTheDocument()
+    }
+    expect(square(container, 'e7').querySelector('[data-piece="wP"]')).not.toBe(
+      null,
+    )
+    expect(screen.queryByTestId('move-list')?.textContent ?? '').not.toMatch(
+      /e8/,
+    )
+    expect(getBestMove).not.toHaveBeenCalled()
+  })
+
+  it('plays the chosen piece and the engine replies', async () => {
+    vi.mocked(getBestMove).mockImplementation(
+      () => new Promise(() => undefined),
+    )
+    const user = userEvent.setup()
+    const { container } = render(<App start={start} />)
+    await user.click(square(container, 'e7'))
+    await user.click(square(container, 'e8'))
+    await user.click(screen.getByRole('button', { name: 'Promote to knight' }))
+    expect(screen.queryByRole('dialog')).toBeNull()
+    await waitFor(() =>
+      expect(
+        square(container, 'e8').querySelector('[data-piece="wN"]'),
+      ).not.toBeNull(),
+    )
+    expect(screen.getByText('e8=N')).toBeInTheDocument()
+    expect(
+      container
+        .querySelector('[data-testid="square-e8"]')
+        ?.getAttribute('data-last-move'),
+    ).toBe('true')
+    expect(
+      container
+        .querySelector('[data-testid="square-e7"]')
+        ?.getAttribute('data-last-move'),
+    ).toBe('true')
+    expect(getBestMove).toHaveBeenCalledTimes(1)
+    expect(document.documentElement.dataset.lastSound).toBe('move')
+  })
+
+  it('cancels with Escape or a click outside', async () => {
+    const user = userEvent.setup()
+    const { container } = render(<App start={start} />)
+    for (const cancel of [
+      () => user.keyboard('{Escape}'),
+      () => user.click(document.body),
+    ]) {
+      await user.click(square(container, 'e7'))
+      await user.click(square(container, 'e8'))
+      expect(screen.getByRole('dialog')).toBeInTheDocument()
+      await cancel()
+      expect(screen.queryByRole('dialog')).toBeNull()
+      expect(
+        square(container, 'e7').querySelector('[data-piece="wP"]'),
+      ).not.toBe(null)
+    }
+    expect(getBestMove).not.toHaveBeenCalled()
+  })
+
+  it('promotes with a capture', async () => {
+    const user = userEvent.setup()
+    const { container } = render(
+      <App
+        start={{ fen: 'k2r4/4P3/8/8/8/8/8/4K3 w - - 0 1', rejected: false }}
+      />,
+    )
+    await user.click(square(container, 'e7'))
+    await user.click(square(container, 'd8'))
+    await user.click(screen.getByRole('button', { name: 'Promote to rook' }))
+    await waitFor(() =>
+      expect(
+        square(container, 'd8').querySelector('[data-piece="wR"]'),
+      ).not.toBeNull(),
+    )
+    expect(container.querySelector('[data-piece="bR"]')).toBeNull()
   })
 })
