@@ -178,3 +178,13 @@ describe('App game result', () => {
     expect(getBestMove).not.toHaveBeenCalled()
   })
 })
+
+describe('engine thinking indicator', () => {
+  it('keeps an empty polite status region mounted before any move', () => {
+    render(<App />)
+    const status = screen.getByTestId('engine-thinking-status')
+    expect(status).toHaveAttribute('role', 'status')
+    expect(status).toBeEmptyDOMElement()
+    expect(screen.queryByTestId('engine-thinking')).not.toBeInTheDocument()
+  })
+})
