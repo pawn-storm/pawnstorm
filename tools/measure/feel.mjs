@@ -1,9 +1,17 @@
 // npm run measure:feel -- <url> [--cpu N] [--runs N]   (Pawnstorm at <url>)
 // npm run measure:feel -- --site chessground [--cpu N] [--runs N]   (the local reference board)
 // Plays White's e2e4, g1f3, f1c4 by drag, then again by click on a fresh page, `runs` times, and
-// prints JSON medians: move animation time, frame intervals and input-to-paint latency.
+// prints JSON medians: move animation time, frames spent between squares (0: the move jumped),
+// frame intervals and input-to-paint latency.
 import { launch, measureMove, openBoard, VIEWPORT } from './browser.mjs'
-import { frameStats, median, parseArgs, SITES, squareCenter } from './lib.mjs'
+import {
+  frameStats,
+  median,
+  parseArgs,
+  SITES,
+  squareCenter,
+  transitFrames,
+} from './lib.mjs'
 import { serveReference } from './serve.mjs'
 
 const WHITE = [
@@ -48,6 +56,7 @@ async function playGame(browser, options, mode) {
   }
   return {
     animationMs: median(moves.map((m) => m.animationMs)),
+    transitFrames: median(moves.map((m) => transitFrames(m.offsets))),
     inputToPaintMs: median(moves.map((m) => m.inputToPaintMs)),
     frames: frameStats(moves.flatMap((m) => m.intervals)),
   }
@@ -56,6 +65,7 @@ async function playGame(browser, options, mode) {
 function medians(runs) {
   return {
     animationMs: Math.round(median(runs.map((r) => r.animationMs))),
+    transitFrames: median(runs.map((r) => r.transitFrames)),
     inputToPaintMs: Math.round(median(runs.map((r) => r.inputToPaintMs))),
     frames: {
       p95Ms: Math.round(median(runs.map((r) => r.frames.p95Ms))),
