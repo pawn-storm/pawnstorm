@@ -1,7 +1,9 @@
 import { expect, test } from '@playwright/test'
 import type { Page } from '@playwright/test'
 
-const PUSH = '?engine=test&fen=k7/4P3/8/8/8/8/8/4K3%20w%20-%20-%200%201'
+// A spare pawn keeps a knight or bishop promotion from ending the game as
+// a draw by insufficient material.
+const PUSH = '?engine=test&fen=k7/4P3/8/8/8/8/7P/4K3%20w%20-%20-%200%201'
 const CAPTURE = '?engine=test&fen=k2r4/4P3/8/8/8/8/8/4K3%20w%20-%20-%200%201'
 
 const sq = (page: Page, name: string) => page.getByTestId(`square-${name}`)
