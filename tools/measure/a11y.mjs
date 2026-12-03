@@ -61,7 +61,7 @@ async function tabOrder(page) {
       .map((el) => window.__describe(el)),
   )
   const reached = new Set(stops.map((s) => s.key))
-  const strip = ({ key, ...rest }) => rest
+  const strip = ({ key: _key, ...rest }) => rest
   return {
     tabStops: stops.map(strip),
     unreachable: controls.filter((c) => !reached.has(c.key)).map(strip),
