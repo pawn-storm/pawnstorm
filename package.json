@@ -13,7 +13,8 @@
     "test:watch": "vitest",
     "e2e": "playwright test",
     "format": "prettier --write .",
-    "format:check": "prettier --check ."
+    "format:check": "prettier --check .",
+    "measure:feel": "node tools/measure/feel.mjs"
   },
   "dependencies": {
     "chess.js": "^1.4.0",
@@ -23,6 +24,7 @@
     "stockfish": "^19.0.1"
   },
   "devDependencies": {
+    "@lichess-org/chessground": "10.5.0",
     "@playwright/test": "^1.65.1",
     "@testing-library/jest-dom": "^8.0.0",
     "@testing-library/react": "^16.3.3",
