@@ -13,7 +13,8 @@
     "test:watch": "vitest",
     "e2e": "playwright test",
     "format": "prettier --write .",
-    "format:check": "prettier --check ."
+    "format:check": "prettier --check .",
+    "measure:feel": "node tools/measure/feel.mjs"
   },
   "dependencies": {
     "chess.js": "^1.4.0",
@@ -31,6 +32,7 @@
     "@types/react": "^19.3.0",
     "@types/react-dom": "^19.3.0",
     "@vitejs/plugin-react": "^6.3.0",
+    "chessground": "9.2.1",
     "jsdom": "^31.0.1",
     "oxlint": "^1.94.0",
     "prettier": "^3.10.1",

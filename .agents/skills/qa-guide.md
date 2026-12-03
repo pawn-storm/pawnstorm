@@ -25,6 +25,8 @@ Test the production build, not the dev server.
   screenshots and look at them yourself, then describe them; GitHub's API cannot attach images.
 - Regression: the board still shows the correct position, and features already on the live site
   (https://pawn-storm.github.io/pawnstorm/) still work.
+- A criterion that cites an `npm run measure:*` command is verified by running that command
+  against the preview build (`http://localhost:4173/pawnstorm/`); put its numbers in the report.
 
 ## Test hooks
 
