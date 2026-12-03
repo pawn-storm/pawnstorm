@@ -158,11 +158,15 @@ test.describe('with both sides played by hand', () => {
   test('a long list scrolls in its own area and the newest move is visible', async ({
     page,
   }) => {
-    for (let i = 0; i < 12; i++) {
+    // A pawn pair after each shuffle, so no position comes up three times
+    // and ends the game as a draw.
+    for (const file of 'abcdeghf') {
       await tap(page, 'g1', 'f3')
       await tap(page, 'g8', 'f6')
       await tap(page, 'f3', 'g1')
       await tap(page, 'f6', 'g8')
+      await tap(page, `${file}2`, `${file}3`)
+      await tap(page, `${file}7`, `${file}6`)
     }
     await expect(page.locator('.move')).toHaveCount(48)
     const scroller = page.locator('.moves-scroll')
