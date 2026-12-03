@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { Engine } from './engine'
 import { isEngineTestMode } from './index'
+import { LEVELS } from './levels'
 
 /** A worker that speaks just enough UCI for the Engine class. */
 class FakeWorker {
@@ -54,6 +55,62 @@ describe('Engine', () => {
     await engine.getBestMove('a')
     expect(worker.commands.filter((c) => c === 'ucinewgame')).toHaveLength(2)
     expect(worker.commands.filter((c) => c === 'go depth 6')).toHaveLength(2)
+  })
+
+  it.each(Object.entries(LEVELS))(
+    'level %s sends its skill and limit before go',
+    async (n, { skill, limit }) => {
+      const worker = new FakeWorker()
+      const engine = new Engine({ createWorker: asWorker(worker) })
+      engine.setLevel(Number(n))
+      await engine.getBestMove('a')
+      const go =
+        'depth' in limit
+          ? `go depth ${limit.depth}`
+          : `go movetime ${limit.movetime}`
+      const skillAt = worker.commands.indexOf(
+        `setoption name Skill Level value ${skill}`,
+      )
+      expect(skillAt).toBeGreaterThan(-1)
+      expect(worker.commands.indexOf(go)).toBeGreaterThan(skillAt)
+    },
+  )
+
+  it('uses level 3 by default and the new level from the next search', async () => {
+    const worker = new FakeWorker()
+    const engine = new Engine({ createWorker: asWorker(worker) })
+    await engine.getBestMove('a')
+    engine.setLevel(8)
+    await engine.getBestMove('a')
+    expect(worker.commands.filter((c) => c.startsWith('go '))).toEqual([
+      'go movetime 300',
+      'go depth 12',
+    ])
+  })
+
+  it('lets a running search finish at the old level', async () => {
+    const worker = new FakeWorker()
+    const engine = new Engine({ createWorker: asWorker(worker) })
+    const first = engine.getBestMove('a')
+    await engine.start()
+    await new Promise((r) => setTimeout(r, 0))
+    engine.setLevel(8)
+    await first
+    expect(worker.commands.filter((c) => c.startsWith('go '))).toEqual([
+      'go movetime 300',
+    ])
+  })
+
+  it('ignores the level in test mode', async () => {
+    const worker = new FakeWorker()
+    const engine = new Engine({
+      testMode: true,
+      createWorker: asWorker(worker),
+    })
+    engine.setLevel(1)
+    await engine.getBestMove('a')
+    expect(worker.commands).toContain('setoption name Skill Level value 20')
+    expect(worker.commands).toContain('go depth 6')
   })
 
   it('rejects when there is no legal move', async () => {
